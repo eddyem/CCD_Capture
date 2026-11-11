@@ -26,7 +26,7 @@
 #include <usefull_macros.h>
 
 #include "ccdcapture.h"
-#include "omp.h"
+#include "ccd_omp.h"
 
 extern cc_Camera camera;
 extern cc_Focuser focuser;
@@ -333,8 +333,8 @@ __attribute__ ((visibility("default"))) cc_Camera camera = {
     .getio = camgetio,
     .pixX = 10.,
     .pixY = 10.,
-    .field = (cc_frameformat){.h = 1024, .w = 1024, .xoff = 10, .yoff = 10},
-    .array = (cc_frameformat){.h = 1050, .w = 1050, .xoff = 0, .yoff = 0},
+    .field = (cc_frameformat){.h = 4000, .w = 4000, .xoff = 10, .yoff = 10},
+    .array = (cc_frameformat){.h = 4096, .w = 4096, .xoff = 0, .yoff = 0},
     .geometry = {0},
 };
 

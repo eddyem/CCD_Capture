@@ -61,6 +61,9 @@ static void processKeybrd(unsigned char key, int mod, _U_ int x, _U_ int y){
         case 'e': // equalize/not equalize
             win->winevt |= WINEVT_EQUALIZE;
         break;
+        case 'g':
+            win->showgrid ^= 1;
+        break;
         case 'l': // flip left-right
             win->flip ^= WIN_FLIP_LR;
         break;
@@ -161,6 +164,7 @@ typedef struct{
 static const menuentry entries[] = {
     {"Capture in pause mode (c)", 'c'},
     {"Switch histogram equalization (e)", 'e'},
+    {"Show/hide grid (g)", 'g'},
     {"Flip image LR (l)", 'l'},
     {"Flip image UD (u)", 'u'},
     {"Make a pause/continue (p)", 'p'},

@@ -17,7 +17,7 @@
  */
 
 #include <libintl.h>
-#include <omp.h>
+#include <ccd_omp.h>
 #include <signal.h>
 #include <stdio.h>
 #include <string.h>
@@ -142,13 +142,20 @@ int main(int argc, char **argv){
     if(GP->port){ // open TCP socket besides (or instead - for client) UNIX-socket
         int port = atoi(GP->port);
         if(port < CC_PORTN_MIN || port > CC_PORTN_MAX){
-            WARNX(_("Wrong port value: %d"), port);
+            WARNX(_("Wrong port: %d"), port);
+            LOGERR("Wrong port: %d", port);
             return 1;
         }
         if(!GP->imageport){ // make default: port + 1
-            GP->imageport = MALLOC(char, 32);
-            snprintf(GP->imageport, 31, "%d", 1 + port);
-            verbose(VERBOSE_PRIMARY, _("Set image port to %s\n"), GP->imageport);
+            if(port + 1 > CC_PORTN_MAX){
+                WARNX(_("Can't set image port to %d"), port + 1);
+                LOGERR("Wrong image port: %d", port + 1);
+                return 1;
+            }else{
+                GP->imageport = MALLOC(char, 32);
+                snprintf(GP->imageport, 31, "%d", 1 + port);
+                verbose(VERBOSE_PRIMARY, _("Set image port to %s\n"), GP->imageport);
+            }
         }
     }
     if(mode == CLIENT_MODE && (GP->commondev || GP->focuserdev || GP->cameradev || GP->wheeldev)){
@@ -168,7 +175,7 @@ int main(int argc, char **argv){
     signal(SIGQUIT, signals);
     signal(SIGABRT, signals);
     signal(SIGTERM, signals);
-    signal(SIGHUP, SIG_IGN);
+    signal(SIGHUP, signals);
     signal(SIGTSTP, SIG_IGN);
     signal(SIGPIPE, SIG_IGN);
     signal(SIGUSR1, signals); // restart server
@@ -200,6 +207,8 @@ int main(int argc, char **argv){
     // server mode
     LOGMSG("Started image server");
 #ifndef EBUG
+    if(!GP->notdaemonize) sl_daemonize();
+    else signal(SIGHUP, SIG_IGN);
     unsigned int pause = 5;
     while(1){
         childpid = fork();

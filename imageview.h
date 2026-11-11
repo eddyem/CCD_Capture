@@ -65,6 +65,7 @@ typedef struct{
     int menu;           // window menu identifier
     uint32_t winevt;    // window menu events
     uint8_t flip;       // flipping settings
+    uint8_t showgrid;   // ==1 for showing grid over image
     pthread_t thread;   // identificator of thread that changes window data
     pthread_mutex_t mutex;// mutex for operations with image
     volatile sig_atomic_t killthread; // flag for killing data changing thread & also signal that there's no threads

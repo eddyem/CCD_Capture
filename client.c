@@ -548,6 +548,7 @@ void client(int sock){
                         else if(delta > 1.) sleep((int)delta);
                         else usleep((int)(delta*1e6 + 1));
                     }
+                    t0 = sl_dtime();
                 }
             }else{
                 verbose(VERBOSE_SECONDARY, "Got all images, closing...");

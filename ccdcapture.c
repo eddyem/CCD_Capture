@@ -175,29 +175,72 @@ int cc_open_socket(int isserver, char *node, char *port, int isnet){
         }
     }else{
         DBG("UNIX socket");
+        if(!node || !*node){
+            WARNX(_("Need UNIX-socket name"));
+            return -1;
+        }
         char apath[UNIX_SOCK_PATH_MAX];
+        // for hints.ai_addrlen
         size_t len = offsetof(struct sockaddr_un, sun_path);
-        // check for anonymous socket
-        if(*node == 0 || *node == '@'){
-            DBG("convert name");
+        ssize_t pathlen = strlen(node), pathmax = UNIX_SOCK_PATH_MAX;
+        size_t nameshift = 0; // shift for `@name` or `\\0name`
+        if(*node == '@'){
+            nameshift = 1;
+            pathlen -= 1;
+            pathmax -= 1;
+        }else if(strncmp("\\0", node, 2) == 0){
+            nameshift = 2;
+            pathlen -= 2;
+            pathmax -= 1;
+        }
+        if(pathlen > pathmax || pathlen < 1){
+            WARNX(_("Unix socket path '%s' have wrong length: %d (max: %d)"),
+                  node+nameshift, pathlen, pathmax);
+            return -1;
+        }
+        if(nameshift){
             apath[0] = 0;
-            strncpy(apath+1, node + 1, UNIX_SOCK_PATH_MAX-2);
-            len += 1 + strlen(node + 1); // +NUL-prefix
+            memcpy(apath+1, node+nameshift, pathlen);
+            ++pathlen;
+        }else{
+            memcpy(apath, node, pathlen);
+            if(unlink(node)) WARN("unlink(%s)", node);
+        }
+        len += pathlen;
+#if 0
+        // check for anonymous socket
+        if(*node == '@'){
+            DBG("convert name");
+            pathlen = strlen(node + 1);
+            if(pathlen > UNIX_SOCK_PATH_MAX-1){
+                WARNX(_("Unix socket path '%s' too large: %d (max: %d)"),
+                      node+1, pathlen, UNIX_SOCK_PATH_MAX-1);
+                return -1;
+            }
+            apath[0] = 0;
+            memcpy(apath+1, node+1, pathlen);
+            len += 1 + pathlen; // +NUL-prefix
         }else if(strncmp("\\0", node, 2) == 0){
             DBG("convert name");
+            pathlen = strlen(node + 2);
+            if(pathlen > UNIX_SOCK_PATH_MAX-1){
+                WARNX(_("Unix socket path '%s' too large: %d (max: %d)"),
+                      node+1, pathlen, UNIX_SOCK_PATH_MAX-1);
+                return -1;
+            }
             apath[0] = 0;
-            strncpy(apath+1, node + 2, UNIX_SOCK_PATH_MAX-2);
-            len += 1 + strlen(node + 2);
+            memcpy(apath+1, node+2, pathlen);
+            len += 1 + pathlen;
         }else{
             strncpy(apath, node, UNIX_SOCK_PATH_MAX);
             len += strlen(node);
         }
         if(len > UNIX_SOCK_PATH_MAX) len = UNIX_SOCK_PATH_MAX;
-        //unlink(apath);
+#endif
         unaddr.sun_family = AF_UNIX;
         hints.ai_addr = (struct sockaddr*) &unaddr;
         hints.ai_addrlen = len;
-        memcpy(unaddr.sun_path, apath, len); // if sun_path[0] == 0 we don't create a file
+        memcpy(unaddr.sun_path, apath, pathlen); // if sun_path[0] == 0 we don't create a file
         hints.ai_family = AF_UNIX;
         hints.ai_socktype = SOCK_STREAM;
         //hints.ai_socktype = SOCK_SEQPACKET;

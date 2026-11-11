@@ -27,7 +27,7 @@
 #include "cmdlnopts.h"
 #include "imageview.h"
 #include "events.h"
-#include "omp.h"
+#include "ccd_omp.h"
 #include "socket.h" // for timestamp
 
 windowData *win = NULL; // main window (common variable for events.c)
@@ -200,6 +200,112 @@ static void renderBitmapString(float x, float y, void *font, char *string, GLuby
     }
 }*/
 
+
+// Draw a coordinate grid over the image.
+// The grid step is chosen from a "nice" set (1/2/5  10^k) so that about
+// a dozen lines fit into the visible area; it therefore tracks the zoom
+// automatically: zoomed in -> sub-pixel steps, zoomed out -> tens of pixels.
+static void draw_grid(){
+    if(!win || !win->image) return;
+    GLfloat W, H;
+    calc_win_props(&W, &H);   // half-extents of visible view in world units
+
+    // visible rect in image pixel coordinates (origin at image centre)
+    float xmin = (win->x - W) / win->zoom;
+    float xmax = (win->x + W) / win->zoom;
+    float ymin = (win->y - H) / win->zoom;
+    float ymax = (win->y + H) / win->zoom;
+
+    // clamp to the image bounds so the grid doesn't spill outside the frame
+    float iw2 = win->image->w * 0.5f;
+    float ih2 = win->image->h * 0.5f;
+    if(xmin < -iw2) xmin = -iw2;
+    if(xmax >  iw2) xmax =  iw2;
+    if(ymin < -ih2) ymin = -ih2;
+    if(ymax >  ih2) ymax =  ih2;
+    if(xmin >= xmax || ymin >= ymax) return;
+
+    // choose a "nice" step (1,2,5,10,20,50,...) for ~12 lines across
+    float raw  = (xmax - xmin) / 12.f;
+    float mag  = powf(10.f, floorf(log10f(raw)));
+    float norm = raw / mag, step;
+    if(norm < 1.5f)      step = mag;
+    else if(norm < 3.5f) step = 2.f * mag;
+    else if(norm < 7.5f) step = 5.f * mag;
+    else                 step = 10.f * mag;
+
+    glLineWidth(1.f);
+    glEnable(GL_BLEND);
+    glBlendFunc(GL_SRC_ALPHA, GL_ONE_MINUS_SRC_ALPHA);
+
+    // minor grid
+    glColor4f(0.35f, 1.0f, 0.35f, 0.35f);
+    glBegin(GL_LINES);
+    int i0 = (int)ceilf(xmin / step), i1 = (int)floorf(xmax / step);
+    for(int i = i0; i <= i1; ++i){
+        float gx = i * step;
+        glVertex2f(gx, ymin);
+        glVertex2f(gx, ymax);
+    }
+    int j0 = (int)ceilf(ymin / step), j1 = (int)floorf(ymax / step);
+    for(int j = j0; j <= j1; ++j){
+        float gy = j * step;
+        glVertex2f(xmin, gy);
+        glVertex2f(xmax, gy);
+    }
+    glEnd();
+
+    // axes (x=0, y=0) and image border, brighter
+    glColor4f(0.35f, 1.0f, 0.35f, 0.9f);
+    glBegin(GL_LINES);
+    if(xmin <= 0.f && 0.f <= xmax){ glVertex2f(0.f, ymin); glVertex2f(0.f, ymax); }
+    if(ymin <= 0.f && 0.f <= ymax){ glVertex2f(xmin, 0.f); glVertex2f(xmax, 0.f); }
+    if(-iw2 >= xmin && -iw2 <= xmax){ glVertex2f(-iw2, ymin); glVertex2f(-iw2, ymax); }
+    if( iw2 >= xmin &&  iw2 <= xmax){ glVertex2f( iw2, ymin); glVertex2f( iw2, ymax); }
+    if(-ih2 >= ymin && -ih2 <= ymax){ glVertex2f(xmin, -ih2); glVertex2f(xmax, -ih2); }
+    if( ih2 >= ymin &&  ih2 <= ymax){ glVertex2f(xmin,  ih2); glVertex2f(xmax,  ih2); }
+    glEnd();
+
+    glDisable(GL_BLEND);
+#if 0
+    glMatrixMode(GL_PROJECTION); glPushMatrix();
+    glLoadIdentity();
+    glOrtho(0, win->w, win->h, 0, -1, 1);   // 1 unit = 1 screen pixel, origin top-left
+    glMatrixMode(GL_MODELVIEW); glPushMatrix();
+    glLoadIdentity();
+    glColor4f(1.f, 1.f, 1.f, 0.9f);
+    char label[32];
+    for(int i = i0; i <= i1; ++i){
+        float gx = i * step;
+        // world -> screen
+        float sx = (win->x - win->zoom * gx + W) / (2.f * W) * win->w;
+        if(sx < 2 || sx > win->w - 40) continue;   // cut near edges
+        gx = -gx;
+        if(step > 1) snprintf(label, sizeof label, "%d", (int)gx);
+        else if(step < 0.1) snprintf(label, sizeof label, "%.2f", gx);
+        else snprintf(label, sizeof label, "%g", gx);
+        int totw = glutBitmapLength(GLUT_BITMAP_HELVETICA_10, (const unsigned char*)label);
+        glRasterPos2f(sx - totw/2, win->h - 4);
+        for(char *c = label; *c; ++c) glutBitmapCharacter(GLUT_BITMAP_HELVETICA_10, *c);
+    }
+    for(int j = j0; j <= j1; ++j){
+        float gy = j * step;
+        // world -> screen
+        float sy = (H + win->zoom * gy - win->y) / (2.f * H) * win->h;
+        if(sy < 2 || sy > win->h - 15) continue;   // cut near edges
+        gy = -gy;
+        if(step > 1) snprintf(label, sizeof label, "%d", (int)gy);
+        else if(step < 0.1) snprintf(label, sizeof label, "%.2f", gy);
+        else snprintf(label, sizeof label, "%g", gy);
+        glRasterPos2f(4, sy - 2);
+        for(char *c = label; *c; ++c) glutBitmapCharacter(GLUT_BITMAP_HELVETICA_10, *c);
+    }
+    glPopMatrix();
+    glMatrixMode(GL_PROJECTION); glPopMatrix();
+    glMatrixMode(GL_MODELVIEW);
+#endif
+}
+
 static void RedrawWindow(){
 //double t0 = dtime();
     //DBG("ini=%d, win=%s", initialized, win ? "yes" : "no");
@@ -235,6 +341,7 @@ static void RedrawWindow(){
         glTexCoord2f(0.0f, 1.0f); glVertex2f(lr*w,  ud*h ); // top left
     glEnd();
     glDisable(GL_TEXTURE_2D);
+    if(win->showgrid) draw_grid();
     glFinish();
     glutSwapBuffers();
     pthread_mutex_unlock(&win->mutex);
@@ -380,6 +487,7 @@ static void gray2rgb(double gray, GLubyte *rgb){
 
 typedef enum{
     COLORFN_BWLINEAR,   // gray levels, linear
+    COLORFN_BWNEG,      // gray levels, linear negate
     COLORFN_BWLOG,      // gray ln
     COLORFN_LINEAR,     // linear
     COLORFN_LOG,        // ln
@@ -392,6 +500,7 @@ static colorfn_type ft = COLORFN_BWLINEAR;
 
 // all colorfun's should get argument in [0, 1] and return in [0, 1]
 static double linfun(double arg){ return arg; } // bung for PREVIEW_LINEAR
+static double negfun(double arg){ return 1. - arg; }
 static double glogfun(double arg){ return 45.98590 * log(1.+arg); } // gray for log (arg in [0, 255])
 static double logfun(double arg){ return log(1.+arg) / 0.6931472; } // for PREVIEW_LOG [log_2(x+1)]
 static double powfun(double arg){ return arg * arg;}
@@ -405,6 +514,10 @@ static void change_colorfun(colorfn_type f){
         case COLORFN_BWLINEAR:
             colorfun = linfun;
             cfn = "bw linear";
+        break;
+        case COLORFN_BWNEG:
+            colorfun = negfun;
+            cfn = "bw linear negate";
         break;
         case COLORFN_BWLOG:
             colorfun = glogfun;
@@ -522,55 +635,99 @@ stat: 0.00127792s
 cuts: 0.00188208s
 */
 
+// TODO: write common function of histogram build for mkcuts and equalize!
+
 // count image cuts as [median-sigma median+5sigma]
 static void mkcuts(cc_IMG *img){
-    static double *orig_hysto = NULL; // original hystogram
-    if(!orig_hysto) orig_hysto = MALLOC(double, 0x10000);
-    else memset(orig_hysto, 0, sizeof(double)*0x10000);
+    static double orig_hysto[0x10000]; // original hystogram
+    memset(orig_hysto, 0, sizeof(double)*0x10000);
+    // private histograms
+    static size_t *hists = NULL;
+    static int hists_nthreads = 0;
+    int nthreads = omp_get_max_threads();
+    if(nthreads < 1) nthreads = 1;
+    // grow (and cache) the per-thread histogram pool
+    if(nthreads > hists_nthreads){
+        size_t *newp = realloc(hists, (size_t)nthreads * 0x10000 * sizeof(size_t));
+        if(newp){ hists = newp; hists_nthreads = nthreads; }
+        else nthreads = 0;  // fallback: sequential
+    }
     int s = img->h * img->w;
+    int used = 0;
     double sum = 0., sum2 = 0.;
     int bytes = cc_getNbytes(img);
-    TIMESTAMP("Make histogram");
-    if(bytes == 1){
-        uint8_t *data = (uint8_t*) img->data;
-#pragma omp parallel
-{
-    size_t histogram_private[0x100] = {0};
-    double sm = 0., sm2 = 0.;
-    #pragma omp for nowait
-    for(int i = 0; i < s; ++i){
-        ++histogram_private[data[i]];
-        double b = data[i];
-        sm += b;
-        sm2 += b*b;
-    }
-    #pragma omp critical
+    TIMESTAMP("Make histogram @ %d threads", nthreads);
+    if(nthreads > 0){
+        if(bytes == 1){
+            memset(hists, 0, (size_t)nthreads * 0x100 * sizeof(size_t));
+            uint8_t *data = (uint8_t*) img->data;
+    #pragma omp parallel reduction(+:sum, sum2) num_threads(nthreads)
     {
-        for(int i = 0; i < 0x100; ++i) orig_hysto[i] += histogram_private[i];
+        int tid = omp_get_thread_num();
+        #pragma omp single
+            used = omp_get_num_threads();
+        size_t *histogram_private = hists + (size_t)tid * 0x100;
+        double sm = 0., sm2 = 0.;
+        #pragma omp for nowait
+        for(int i = 0; i < s; ++i){
+            ++histogram_private[data[i]];
+            double b = data[i];
+            sm += b;
+            sm2 += b*b;
+        }
         sum += sm;
         sum2 += sm2;
     }
-}
+            // merge
+            for(int t = 0; t < used; ++t){
+                size_t *histogram_private = hists + (size_t)t * 0x100;
+                for(int i = 0; i < 0x100; ++i) orig_hysto[i] += histogram_private[i];
+
+            }
+        }else{
+            memset(hists, 0, (size_t)nthreads * 0x10000 * sizeof(size_t));
+            uint16_t *data = (uint16_t*) img->data;
+    #pragma omp parallel reduction(+:sum, sum2) num_threads(nthreads)
+    {
+        int tid = omp_get_thread_num();
+        #pragma omp single
+            used = omp_get_num_threads();
+        size_t *histogram_private = hists + (size_t)tid * 0x10000;
+        double sm = 0., sm2 = 0.;
+        #pragma omp for nowait
+        for(int i = 0; i < s; ++i){
+            ++histogram_private[data[i]];
+            double b = data[i];
+            sm += b;
+            sm2 += b*b;
+        }
+        sum += sm;
+        sum2 += sm2;
+    }
+            // merge
+            for(int t = 0; t < used; ++t){
+                size_t *histogram_private = hists + (size_t)t * 0x10000;
+                for(int i = 0; i < 0x10000; ++i) orig_hysto[i] += histogram_private[i];
+
+            }
+        }
     }else{
-        uint16_t *data = (uint16_t*) img->data;
-#pragma omp parallel
-{
-    size_t histogram_private[0x10000] = {0};
-    double sm = 0., sm2 = 0.;
-    #pragma omp for nowait
-    for(int i = 0; i < s; ++i){
-        ++histogram_private[data[i]];
-        double b = data[i];
-        sm += b;
-        sm2 += b*b;
-    }
-    #pragma omp critical
-    {
-        for(int i = 0; i < 0x10000; ++i) orig_hysto[i] += histogram_private[i];
-        sum += sm;
-        sum2 += sm2;
-    }
-}
+        if(bytes == 1){
+            // 8-bit: 0x100 buckets = 800 B, stack fine
+            uint8_t *data = (uint8_t*) img->data;
+            for(int i = 0; i < s; ++i){
+                ++orig_hysto[data[i]];
+                double b = data[i];
+                sum += b; sum2 += b*b;
+            }
+        }else{
+            uint16_t *data = (uint16_t*) img->data;
+            for(int i = 0; i < s; ++i){
+                ++orig_hysto[data[i]];
+                double b = data[i];
+                sum += b; sum2 += b*b;
+            }
+        }
     }
     TIMESTAMP("Calculate stat");
 //WARNX("histo: %gs", dtime()-t0);
@@ -594,7 +751,7 @@ static void mkcuts(cc_IMG *img){
     if(bytes == 1){
         DBG("8 bit data");
         uint8_t *data = (uint8_t*) img->data;
-        //OMP_FOR()
+        OMP_FOR()
         for(int i = 0; i < s; ++i){
             uint16_t old = data[i];
             if(old > high){ retn[i] = 255; continue; }
@@ -604,7 +761,7 @@ static void mkcuts(cc_IMG *img){
     }else{
         DBG("16 bit data");
         uint16_t *data = (uint16_t*) img->data;
-        //OMP_FOR()
+        OMP_FOR()
         for(int i = 0; i < s; ++i){
             uint16_t old = data[i];
             if(old > high){ retn[i] = 255; continue; }
@@ -612,7 +769,7 @@ static void mkcuts(cc_IMG *img){
             retn[i] = (uint8_t)(A*(old - low));
         }
     }
-    DBG("Done");
+    TIMESTAMP("Done");
 //WARNX("cuts: %gs", dtime()-t0);
 }
 

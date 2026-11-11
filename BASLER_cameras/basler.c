@@ -23,7 +23,7 @@
 #include <usefull_macros.h>
 
 #include "ccdcapture.h"
-#include "omp.h"
+#include "ccd_omp.h"
 //#include "socket.h" // timestamp
 
 extern cc_Camera camera;

@@ -27,7 +27,7 @@
 #include <usefull_macros.h>
 
 #include "ccdcapture.h"
-#include "omp.h"
+#include "ccd_omp.h"
 
 extern cc_Camera camera;
 extern cc_Focuser focuser;

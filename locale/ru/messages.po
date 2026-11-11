@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: PACKAGE VERSION\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-11-10 15:41+0300\n"
+"POT-Creation-Date: 2026-11-11 18:07+0300\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -52,30 +52,35 @@ msgstr ""
 
 #: main.c:145
 #, c-format
-msgid "Wrong port value: %d"
+msgid "Wrong port: %d"
 msgstr ""
 
 #: main.c:151
 #, c-format
+msgid "Can't set image port to %d"
+msgstr ""
+
+#: main.c:157
+#, c-format
 msgid "Set image port to %s\n"
 msgstr ""
 
-#: main.c:155
+#: main.c:162
 msgid "Can't be client and standalone in same time!"
 msgstr ""
 
-#: main.c:162
+#: main.c:169
 #, c-format
 msgid "Log file %s @ level %d\n"
 msgstr ""
 
-#: main.c:164
+#: main.c:171
 #, c-format
 msgid "Can't create log file %s"
 msgstr ""
 
 #. TODO - simple file viewer
-#: main.c:185
+#: main.c:192
 msgid "Point camera device plugin to run viewer"
 msgstr ""
 
@@ -316,19 +321,23 @@ msgstr ""
 msgid "network answer timeout (default: 0.1s)"
 msgstr ""
 
-#: cmdlnopts.c:131
-msgid "shared memory (with image data) key (default: 7777777)"
+#: cmdlnopts.c:130
+msgid "don't run sl_daemonize() in server mode (but ingore SIG_HUP)"
 msgstr ""
 
 #: cmdlnopts.c:132
+msgid "shared memory (with image data) key (default: 7777777)"
+msgstr ""
+
+#: cmdlnopts.c:133
 msgid "start (!=0) or stop(==0) infinity capturing loop"
 msgstr ""
 
-#: cmdlnopts.c:135
+#: cmdlnopts.c:136
 msgid "Display image in OpenGL window"
 msgstr ""
 
-#: cmdlnopts.c:159
+#: cmdlnopts.c:160
 #, c-format
 msgid "%d unused parameters:\n"
 msgstr ""
@@ -644,12 +653,12 @@ msgstr ""
 msgid "Can't set brightness to %g"
 msgstr ""
 
-#: ccdfunc.c:720 server.c:357
+#: ccdfunc.c:720 server.c:361
 #, c-format
 msgid "Can't set binning %dx%d"
 msgstr ""
 
-#: ccdfunc.c:732 server.c:359
+#: ccdfunc.c:732 server.c:363
 msgid "Can't set given geometry"
 msgstr ""
 
@@ -705,11 +714,11 @@ msgstr ""
 msgid "Capture frame %d"
 msgstr ""
 
-#: ccdfunc.c:859 ccdfunc.c:937 server.c:205
+#: ccdfunc.c:859 ccdfunc.c:937 server.c:224
 msgid "Camera plugin have no function `start exposition`"
 msgstr ""
 
-#: ccdfunc.c:861 ccdfunc.c:939 server.c:209
+#: ccdfunc.c:861 ccdfunc.c:939 server.c:228
 msgid "Can't start exposition"
 msgstr ""
 
@@ -721,7 +730,7 @@ msgstr ""
 msgid "Read grabbed image"
 msgstr ""
 
-#: ccdfunc.c:871 ccdfunc.c:950 server.c:243
+#: ccdfunc.c:871 ccdfunc.c:950 server.c:247
 msgid "Camera plugin have no function `capture`"
 msgstr ""
 
@@ -764,56 +773,56 @@ msgstr ""
 msgid "Need exposition time!"
 msgstr ""
 
-#: server.c:123
+#: server.c:127
 msgid "Can't unlock socket mutex"
 msgstr ""
 
-#: server.c:161
+#: server.c:165
 msgid "Can't allocate memory for image"
 msgstr ""
 
-#: server.c:163
+#: server.c:167
 msgid "Can't init camera data"
 msgstr ""
 
-#: server.c:217
+#: server.c:204
 msgid "Camera disconnected"
 msgstr ""
 
-#: server.c:223
+#: server.c:210
 msgid "Something's wrong with camera"
 msgstr ""
 
-#: server.c:272
+#: server.c:276
 msgid "No camera device"
 msgstr ""
 
-#: server.c:1106
+#: server.c:1124
 msgid "server(): need at least command socket fd"
 msgstr ""
 
-#: server.c:1114
+#: server.c:1132
 msgid "Server run without image transport socket"
 msgstr ""
 
-#: server.c:1150
+#: server.c:1168
 msgid "No devices found"
 msgstr ""
 
-#: server.c:1213
+#: server.c:1231
 msgid "Client wants an image, but there's no data"
 msgstr ""
 
-#: server.c:1245
+#: server.c:1263
 msgid "Limit of connections reached"
 msgstr ""
 
-#: server.c:1321
+#: server.c:1339
 #, c-format
 msgid "Can't create %s"
 msgstr ""
 
-#: server.c:1357
+#: server.c:1375
 msgid "Can't lock mutex"
 msgstr ""
 
@@ -860,7 +869,7 @@ msgstr ""
 msgid "Still got old image"
 msgstr ""
 
-#: client.c:464 client.c:564
+#: client.c:464 client.c:565
 msgid "Can't run without command socket"
 msgstr ""
 
@@ -895,22 +904,22 @@ msgstr ""
 msgid "Got already saved image, wait next"
 msgstr ""
 
-#: client.c:558
+#: client.c:559
 msgid "Server timeout"
 msgstr ""
 
-#: client.c:608
+#: client.c:609
 msgid "Camera in error state"
 msgstr ""
 
-#: client.c:610
+#: client.c:611
 #, c-format
 msgid ""
 "Image wasn't received, state: %d, waiting: %g, lastNo: %d, curNo: %d "
 "(timeout: %g)"
 msgstr ""
 
-#: client.c:669 client.c:676
+#: client.c:670 client.c:677
 msgid "Can't create capturing thread"
 msgstr ""
 
@@ -918,47 +927,47 @@ msgstr ""
 msgid "Already initialized!"
 msgstr ""
 
-#: imageview.c:316
+#: imageview.c:423
 msgid "Can't init mutex!"
 msgstr ""
 
-#: imageview.c:429
+#: imageview.c:542
 #, c-format
 msgid "Histogram conversion: %s"
 msgstr ""
 
-#: imageview.c:625
+#: imageview.c:782
 #, c-format
 msgid "Missed %zd images"
 msgstr ""
 
-#: imageview.c:723
+#: imageview.c:880
 msgid "No image changing function defined"
 msgstr ""
 
-#: imageview.c:730
+#: imageview.c:887
 msgid "Can't open OpenGL window, image preview will be inaccessible"
 msgstr ""
 
 #. save image
-#: imageview.c:764
+#: imageview.c:921
 msgid "Make screenshot"
 msgstr ""
 
-#: imageview.c:768
+#: imageview.c:925
 #, c-format
 msgid "Set output prefix to %s"
 msgstr ""
 
-#: imageview.c:781
+#: imageview.c:938
 #, c-format
 msgid "Equalization of histogram: %s"
 msgstr ""
 
-#: imageview.c:781
+#: imageview.c:938
 msgid "on"
 msgstr ""
 
-#: imageview.c:781
+#: imageview.c:938
 msgid "off"
 msgstr ""

@@ -82,6 +82,7 @@ typedef struct{
     int shmkey;         // shared memory (with image data) key
     int forceimsock;    // force using image through socket transition even if can use SHM
     int infty;          // run (==1) or stop (==0) infinity loop
+    int notdaemonize;   // don't run sl_daemonize()
     float gain;         // gain level (only for CMOS)
     float brightness;   // brightness (only for CMOS)
     double anstmout;    // answer timeout by socket

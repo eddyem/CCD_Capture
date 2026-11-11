@@ -23,7 +23,7 @@
 #include <usefull_macros.h>
 
 #include "ccdcapture.h"
-#include "omp.h"
+#include "ccd_omp.h"
 
 #ifndef FLT_EPSILON
 #define FLT_EPSILON 1.19209290E-07F

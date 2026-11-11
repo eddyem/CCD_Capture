@@ -36,7 +36,11 @@
 static int parsestring(int fd, cc_handleritem *handlers, char *str);
 
 static atomic_int camdevno = 0, wheeldevno = 0, focdevno = 0; // current devices numbers
-static cc_camera_state camstate = CAMERA_IDLE;
+/*
+ * there could be racing conditions around `camstate`, maybe it would be better to throw it out
+ * and introduce instead one getter/setter with mutex?
+ */
+static _Atomic cc_camera_state camstate = CAMERA_IDLE;
 #define FLAG_STARTCAPTURE       (1<<0)
 #define FLAG_CANCEL             (1<<1)
 #define FLAG_RESTARTSERVER      (1<<2)
@@ -192,7 +196,22 @@ static void fixima(){
 
 // functions for processCAM finite state machine
 static inline void cameraidlestate(){ // idle - wait for capture commands
-    static double Tcheck = 0.;
+    //static double Tcheck = 0.;
+    if(camstate == CAMERA_ERROR /* || (camstate == CAMERA_IDLE && sl_dtime() - Tcheck > 5.) */){
+        //Tcheck = sl_dtime();
+        if(!camera->check()){
+            LOGERR("Camera disconnected");
+            ERRX(_("Camera disconnected"));
+        }
+        if(camera->setDevNo && !camera->setDevNo(GP->camdevno)){
+            LOGERR("Can't set active camera # %d, try 0", GP->camdevno);
+            if(!camera->setDevNo(0)){
+                LOGERR("Can't set active camera # 0, restart");
+                ERRX(_("Something's wrong with camera"));
+            }
+        }
+        camstate = CAMERA_IDLE;
+    }
     int curflags = atomic_load(&camflags);
     if(curflags & FLAG_STARTCAPTURE){ // start capturing
         TIMESTAMP("Start exposition");
@@ -209,21 +228,6 @@ static inline void cameraidlestate(){ // idle - wait for capture commands
             WARNX(_("Can't start exposition"));
             camstate = CAMERA_ERROR;
         }
-    }
-    if(camstate == CAMERA_ERROR || (camstate == CAMERA_IDLE && sl_dtime() - Tcheck > 5.)){
-        Tcheck = sl_dtime();
-        if(!camera->check()){
-            LOGERR("Camera disconnected");
-            ERRX(_("Camera disconnected"));
-        }
-        if(camera->setDevNo && !camera->setDevNo(GP->camdevno)){
-            LOGERR("Can't set active camera # %d, try 0", GP->camdevno);
-            if(!camera->setDevNo(0)){
-                LOGERR("Can't set active camera # 0, restart");
-                ERRX(_("Something's wrong with camera"));
-            }
-        }
-        camstate = CAMERA_IDLE;
     }
 }
 static inline void cameracapturestate(){ // capturing - wait for exposition ends
@@ -608,9 +612,10 @@ static cc_hresult formathandler(int fd, const char *key, const char *val){
         else if(fmt.xoff >= maxx) fmt.xoff = maxx - 1;
         if(fmt.yoff < frmformatmax.yoff) fmt.yoff = frmformatmax.yoff;
         else if(fmt.yoff >= maxy) fmt.yoff = maxy - 1;
-        fmt.w -= fmt.xoff; fmt.h -= fmt.yoff;
-        if(fmt.w < 1 || fmt.w > frmformatmax.w) fmt.w = maxx - fmt.xoff + 1;
-        if(fmt.h < 1 || fmt.h > frmformatmax.h) fmt.h = maxy - fmt.yoff + 1;
+        fmt.w -= fmt.xoff - 1; fmt.h -= fmt.yoff - 1;
+        int remw = maxx - fmt.xoff + 1, remh = maxy - fmt.yoff + 1;
+        if(fmt.w < 1 || fmt.w > remw) fmt.w = remw;
+        if(fmt.h < 1 || fmt.h > remh) fmt.h = remh;
         int r = camera->setgeometry(&fmt);
         if(!r) return CC_RESULT_FAIL;
         curformat = camera->geometry;
@@ -1299,7 +1304,7 @@ void server(int unixsock, int sock, int imsock){
         // check `infty`
         if(camstate != CAMERA_CAPTURE && infty){ // start new exposition
             // mark to start new capture in infinity loop when at least one client connected
-            if(nfd > 2){
+            if(nfd > Nopened){
                 int curflags = atomic_load(&camflags);
                 curflags |= FLAG_STARTCAPTURE;
                 atomic_store(&camflags, curflags);
