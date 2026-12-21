@@ -899,7 +899,7 @@ int cc_kwfromfile(fitsfile *fp, char *filename){
             if(0 == cc_addrecord(fp, card)) ++written;
         }
     }while(data && data < eodata && *data);
-    sl_munmap(buf);
+    sl_munmap(&buf);
     return written;
 }
 
