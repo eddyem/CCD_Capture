@@ -42,7 +42,7 @@ typedef struct{
 static glob_pars G = {
     .shmkey = 7777777,
     .nframes = 2,
-    .exptime = -1.
+    .exptime = 0.
 };
 
 /*
@@ -67,7 +67,9 @@ static int refresh_img(){
     if(!shimg) return FALSE;
     static size_t imnumber = 0;
     if(shimg->imnumber == imnumber) return FALSE;
+    //printf("old imno=%zd, shm imno=%zd, TS=%10.2f\n", imnumber, shimg->imnumber, shimg->timestamp);
     double ts = sl_dtime();
+    //printf("CUR TS=%10.2f; cur-im=%g (Exptime=%g)\n", ts, ts-shimg->timestamp, G.exptime);
     if(ts - shimg->timestamp > G.exptime + 1.) return FALSE; // too old image
     imnumber = shimg->imnumber;
     void *optr = img.data;
