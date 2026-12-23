@@ -58,6 +58,7 @@ sl_option_t cmdlnopts[] = {
     {"nframes", NEED_ARG,   NULL,   'n',    arg_int,    APTR(&G.nframes),   "make series of N frames"},
     {"exptime", NEED_ARG,   NULL,   'x',    arg_double, APTR(&G.exptime),   "set exposure time to given value (seconds!)"},
     {"help",    NO_ARGS,    NULL,   'h',    arg_int,    APTR(&G.help),      "show this help"},
+    end_option,
 };
 
 static cc_IMG *shimg = NULL, img = {0};

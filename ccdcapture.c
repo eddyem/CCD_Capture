@@ -175,10 +175,8 @@ int cc_open_socket(int isserver, char *node, char *port, int isnet){
         }
     }else{
         DBG("UNIX socket");
-        if(!node || !*node){
-            WARNX(_("Need UNIX-socket name"));
-            return -1;
-        }
+        const char *defnode = UNIX_SOCK_NAME;
+        if(!node) node = (char*) defnode;
         char apath[UNIX_SOCK_PATH_MAX];
         // for hints.ai_addrlen
         size_t len = offsetof(struct sockaddr_un, sun_path);

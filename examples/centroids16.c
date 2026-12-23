@@ -73,6 +73,7 @@ sl_option_t cmdlnopts[] = {
     {"exptime", NEED_ARG,   NULL,   'x',    arg_double, APTR(&G.exptime),   "set exposure time to given value (seconds!)"},
     {"help",    NO_ARGS,    NULL,   'h',    arg_int,    APTR(&G.help),      "show this help"},
     {"output",  NEED_ARG,   NULL,   'o',    arg_string, APTR(&G.outfile),   "output file with T/x/y/w"},
+    end_option,
 };
 
 static cc_IMG *shimg = NULL, img = {0};
