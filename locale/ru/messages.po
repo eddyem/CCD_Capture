@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: PACKAGE VERSION\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-11-11 18:07+0300\n"
+"POT-Creation-Date: 2026-12-23 12:18+0300\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -31,7 +31,7 @@ msgstr ""
 msgid "Can't use outfile name and prefix together"
 msgstr ""
 
-#: main.c:118 ccdfunc.c:101
+#: main.c:118 ccdfunc.c:103
 #, c-format
 msgid "File %s exists!"
 msgstr ""
@@ -342,487 +342,487 @@ msgstr ""
 msgid "%d unused parameters:\n"
 msgstr ""
 
-#: ccdfunc.c:90
+#: ccdfunc.c:92
 msgid "Image not saved: neither filename nor filename prefix pointed"
 msgstr ""
 
-#: ccdfunc.c:109
+#: ccdfunc.c:111
 #, c-format
 msgid "Can't save file with prefix %s"
 msgstr ""
 
-#: ccdfunc.c:226
+#: ccdfunc.c:231
 #, c-format
 msgid "Added 0 FITS records from %s"
 msgstr ""
 
-#: ccdfunc.c:227
+#: ccdfunc.c:232
 #, c-format
 msgid "Added %d FITS records from %s"
 msgstr ""
 
-#: ccdfunc.c:261
+#: ccdfunc.c:266
 #, c-format
 msgid "File saved as '%s'"
 msgstr ""
 
-#: ccdfunc.c:270
+#: ccdfunc.c:275
 #, c-format
 msgid "Error saving file %s"
 msgstr ""
 
-#: ccdfunc.c:325
+#: ccdfunc.c:330
 #, c-format
 msgid "Image stat:\n"
 msgstr ""
 
-#: ccdfunc.c:334
+#: ccdfunc.c:339
 msgid "Focuser device not pointed"
 msgstr ""
 
-#: ccdfunc.c:341
+#: ccdfunc.c:346
 msgid "No focusers found"
 msgstr ""
 
-#: ccdfunc.c:359
+#: ccdfunc.c:364
 #, c-format
 msgid "Found %d focusers, you point number %d"
 msgstr ""
 
-#: ccdfunc.c:364
+#: ccdfunc.c:369
 msgid "Can't set active focuser number"
 msgstr ""
 
-#: ccdfunc.c:371
+#: ccdfunc.c:376
 msgid "Can't get focuser limit positions"
 msgstr ""
 
-#: ccdfunc.c:397
+#: ccdfunc.c:402
 #, c-format
 msgid "Found focuser #%d: %s\n"
 msgstr ""
 
-#: ccdfunc.c:415
+#: ccdfunc.c:420
 msgid "Can't get current focuser position"
 msgstr ""
 
-#: ccdfunc.c:429
+#: ccdfunc.c:434
 #, c-format
 msgid "Can't set position %g: out of limits [%g, %g]"
 msgstr ""
 
-#: ccdfunc.c:433
+#: ccdfunc.c:438
 msgid "Can't home focuser"
 msgstr ""
 
-#: ccdfunc.c:435
+#: ccdfunc.c:440
 #, c-format
 msgid "Can't set position %g"
 msgstr ""
 
-#: ccdfunc.c:441
+#: ccdfunc.c:446
 msgid "Wheel device not pointed"
 msgstr ""
 
-#: ccdfunc.c:448
+#: ccdfunc.c:453
 msgid "No wheels found"
 msgstr ""
 
-#: ccdfunc.c:465
+#: ccdfunc.c:470
 #, c-format
 msgid "Found %d wheels, you point number %d"
 msgstr ""
 
-#: ccdfunc.c:470
+#: ccdfunc.c:475
 msgid "Can't set active wheel number"
 msgstr ""
 
-#: ccdfunc.c:476
+#: ccdfunc.c:481
 msgid "Can't get max wheel position"
 msgstr ""
 
-#: ccdfunc.c:501
+#: ccdfunc.c:506
 #, c-format
 msgid "Found wheel #%d: %s\n"
 msgstr ""
 
-#: ccdfunc.c:510
+#: ccdfunc.c:515
 #, c-format
 msgid "Wheel model: %s"
 msgstr ""
 
-#: ccdfunc.c:519
+#: ccdfunc.c:524
 msgid "Can't get current wheel position"
 msgstr ""
 
-#: ccdfunc.c:524
+#: ccdfunc.c:529
 #, c-format
 msgid "Wheel position should be from 0 to %d"
 msgstr ""
 
-#: ccdfunc.c:528
+#: ccdfunc.c:533
 #, c-format
 msgid "Can't set wheel position %d"
 msgstr ""
 
-#: ccdfunc.c:535
+#: ccdfunc.c:540
 msgid "Camera plugin have no capture polling funtion."
 msgstr ""
 
-#: ccdfunc.c:541
+#: ccdfunc.c:546
 #, c-format
 msgid "%.1f seconds till exposition ends"
 msgstr ""
 
-#: ccdfunc.c:556
+#: ccdfunc.c:561
 msgid "Camera device not pointed"
 msgstr ""
 
-#: ccdfunc.c:563 ccdfunc.c:564
+#: ccdfunc.c:568 ccdfunc.c:569
 msgid "No cameras found"
 msgstr ""
 
-#: ccdfunc.c:584
+#: ccdfunc.c:589
 msgid "Camera plugin have no model name getter"
 msgstr ""
 
-#: ccdfunc.c:589
+#: ccdfunc.c:594
 #, c-format
 msgid "Found camera #%d: %s\n"
 msgstr ""
 
-#: ccdfunc.c:595
+#: ccdfunc.c:600
 #, c-format
 msgid "Found %d cameras, you point number %d"
 msgstr ""
 
-#: ccdfunc.c:599
+#: ccdfunc.c:604
 msgid "Can't set active camera number"
 msgstr ""
 
-#: ccdfunc.c:605
+#: ccdfunc.c:610
 msgid "Camera plugin have no custom commands"
 msgstr ""
 
-#: ccdfunc.c:614 ccdfunc.c:617
+#: ccdfunc.c:619 ccdfunc.c:622
 #, c-format
 msgid "Command '%s'"
 msgstr ""
 
-#: ccdfunc.c:619
+#: ccdfunc.c:624
 #, c-format
 msgid " returns \"%s\""
 msgstr ""
 
-#: ccdfunc.c:630
+#: ccdfunc.c:635
 msgid "Camera plugin have no fun speed setter"
 msgstr ""
 
-#: ccdfunc.c:633
+#: ccdfunc.c:638
 msgid "Can't set fan speed"
-msgstr ""
-
-#: ccdfunc.c:634
-#, c-format
-msgid "Set fan speed to %d"
 msgstr ""
 
 #: ccdfunc.c:639
 #, c-format
+msgid "Set fan speed to %d"
+msgstr ""
+
+#: ccdfunc.c:644
+#, c-format
 msgid "Camera model: %s"
 msgstr ""
 
-#: ccdfunc.c:640
+#: ccdfunc.c:645
 #, c-format
 msgid "Pixel size: %g x %g"
 msgstr ""
 
-#: ccdfunc.c:646
+#: ccdfunc.c:651
 #, c-format
 msgid "Full array: %s"
 msgstr ""
 
-#: ccdfunc.c:649
+#: ccdfunc.c:654
 #, c-format
 msgid "Field of view: %s"
 msgstr ""
 
-#: ccdfunc.c:652
+#: ccdfunc.c:657
 #, c-format
 msgid "Current format: %s"
 msgstr ""
 
-#: ccdfunc.c:655
+#: ccdfunc.c:660
 #, c-format
 msgid "Maximal geometry (WxH): %dx%d"
 msgstr ""
 
-#: ccdfunc.c:656
+#: ccdfunc.c:661
 #, c-format
 msgid "Minimal offset: %dx%d"
 msgstr ""
 
-#: ccdfunc.c:657
+#: ccdfunc.c:662
 #, c-format
 msgid "Geometry steps: offset - %dx%d, size - %dx%d"
 msgstr ""
 
-#: ccdfunc.c:661
+#: ccdfunc.c:666
 #, c-format
 msgid "Current binning: %d x %d"
 msgstr ""
 
-#: ccdfunc.c:664
+#: ccdfunc.c:669
 #, c-format
 msgid "Current settings: %d bits per pixel"
 msgstr ""
 
-#: ccdfunc.c:667
+#: ccdfunc.c:672
 #, c-format
 msgid "Current brightness: %f"
 msgstr ""
 
-#: ccdfunc.c:669
+#: ccdfunc.c:674
 #, c-format
 msgid "Current gain: %f"
 msgstr ""
 
-#: ccdfunc.c:671
+#: ccdfunc.c:676
 #, c-format
 msgid "Maximal gain: %f"
 msgstr ""
 
-#: ccdfunc.c:673
+#: ccdfunc.c:678
 msgid "Camera plugin have no temperature setter"
 msgstr ""
 
-#: ccdfunc.c:674
+#: ccdfunc.c:679
 #, c-format
 msgid "Can't set T to %g degC"
 msgstr ""
 
-#: ccdfunc.c:682
+#: ccdfunc.c:687
 #, c-format
 msgid "Shutter command: %s\n"
 msgstr ""
 
-#: ccdfunc.c:684
+#: ccdfunc.c:689
 #, c-format
 msgid "Can't run shutter command %s (unsupported?)"
 msgstr ""
 
-#: ccdfunc.c:687
+#: ccdfunc.c:692
 #, c-format
 msgid "Try to configure I/O port as %d"
 msgstr ""
 
-#: ccdfunc.c:689
+#: ccdfunc.c:694
 msgid "Can't configure (unsupported?)"
 msgstr ""
 
-#: ccdfunc.c:695
+#: ccdfunc.c:700
 msgid "Can't get IOport state (unsupported?)"
 msgstr ""
 
-#: ccdfunc.c:698
+#: ccdfunc.c:703
 #, c-format
 msgid "Try to write %d to I/O port"
 msgstr ""
 
-#: ccdfunc.c:700
+#: ccdfunc.c:705
 msgid "Can't set IOport"
 msgstr ""
 
-#: ccdfunc.c:707
+#: ccdfunc.c:712
 #, c-format
 msgid "Set gain to %g"
 msgstr ""
 
-#: ccdfunc.c:708
+#: ccdfunc.c:713
 #, c-format
 msgid "Can't set gain to %g"
 msgstr ""
 
-#: ccdfunc.c:713
+#: ccdfunc.c:718
 #, c-format
 msgid "Set brightness to %g"
 msgstr ""
 
-#: ccdfunc.c:714
+#: ccdfunc.c:719
 #, c-format
 msgid "Can't set brightness to %g"
 msgstr ""
 
-#: ccdfunc.c:720 server.c:361
+#: ccdfunc.c:725 server.c:363
 #, c-format
 msgid "Can't set binning %dx%d"
 msgstr ""
 
-#: ccdfunc.c:732 server.c:363
+#: ccdfunc.c:737 server.c:365
 msgid "Can't set given geometry"
-msgstr ""
-
-#: ccdfunc.c:736
-#, c-format
-msgid "Can't set %d flushes"
-msgstr ""
-
-#: ccdfunc.c:739
-msgid "Camera plugin have no exposition setter"
 msgstr ""
 
 #: ccdfunc.c:741
 #, c-format
-msgid "Can't set exposure time to %f seconds"
+msgid "Can't set %d flushes"
 msgstr ""
 
 #: ccdfunc.c:744
-msgid "Can't change frame type"
+msgid "Camera plugin have no exposition setter"
 msgstr ""
 
-#: ccdfunc.c:747
-msgid "Can't set bit depth"
+#: ccdfunc.c:746
+#, c-format
+msgid "Can't set exposure time to %f seconds"
 msgstr ""
 
 #: ccdfunc.c:749
+msgid "Can't change frame type"
+msgstr ""
+
+#: ccdfunc.c:752
+msgid "Can't set bit depth"
+msgstr ""
+
+#: ccdfunc.c:754
 msgid "Can't set readout speed"
 msgstr ""
 
-#: ccdfunc.c:750
+#: ccdfunc.c:755
 #, c-format
 msgid "Readout mode: %s"
 msgstr ""
 
-#: ccdfunc.c:751
+#: ccdfunc.c:756
 msgid "Only show statistics"
 msgstr ""
 
-#: ccdfunc.c:754
+#: ccdfunc.c:759
 msgid "Can't get current binning"
 msgstr ""
 
-#: ccdfunc.c:849
+#: ccdfunc.c:854
 msgid "Can't allocate image memory"
 msgstr ""
 
-#: ccdfunc.c:850
+#: ccdfunc.c:855
 msgid "Can't fill headers with camera data"
 msgstr ""
 
-#: ccdfunc.c:858
+#: ccdfunc.c:863
 #, c-format
 msgid "Capture frame %d"
 msgstr ""
 
-#: ccdfunc.c:859 ccdfunc.c:937 server.c:224
+#: ccdfunc.c:864 ccdfunc.c:942 server.c:226
 msgid "Camera plugin have no function `start exposition`"
 msgstr ""
 
-#: ccdfunc.c:861 ccdfunc.c:939 server.c:228
+#: ccdfunc.c:866 ccdfunc.c:944 server.c:230
 msgid "Can't start exposition"
 msgstr ""
 
-#: ccdfunc.c:866
+#: ccdfunc.c:871
 msgid "Can't capture image"
 msgstr ""
 
-#: ccdfunc.c:869
+#: ccdfunc.c:874
 msgid "Read grabbed image"
 msgstr ""
 
-#: ccdfunc.c:871 ccdfunc.c:950 server.c:247
+#: ccdfunc.c:876 ccdfunc.c:955 server.c:249
 msgid "Camera plugin have no function `capture`"
 msgstr ""
 
-#: ccdfunc.c:873 ccdfunc.c:951
+#: ccdfunc.c:878 ccdfunc.c:956
 msgid "Can't grab image"
 msgstr ""
 
-#: ccdfunc.c:886 client.c:546
+#: ccdfunc.c:891 client.c:546
 #, c-format
 msgid "%d seconds till pause ends\n"
 msgstr ""
 
 #. for(int i = 0; i < NFRM; ++i) printf("last[%d]=%g\n", i, lastn[i]);
-#: ccdfunc.c:921
+#: ccdfunc.c:926
 #, c-format
 msgid "Framerate=%.2f (%g seconds for exp); mean framerate=%.2f"
 msgstr ""
 
-#: ccdfunc.c:948
+#: ccdfunc.c:953
 msgid "Some error when capture"
 msgstr ""
 
-#: ccdfunc.c:983
+#: ccdfunc.c:988
 msgid "Can't create grabbing thread"
 msgstr ""
 
-#: ccdfunc.c:1014 ccdfunc.c:1034
+#: ccdfunc.c:1019 ccdfunc.c:1039
 msgid "start_socket(): can't open command UNIX socket"
 msgstr ""
 
-#: ccdfunc.c:1020
+#: ccdfunc.c:1025
 msgid "start_socket(): can't open image INET socket"
 msgstr ""
 
-#: ccdfunc.c:1029
+#: ccdfunc.c:1034
 msgid "start_socket(): can't open command INET socket"
 msgstr ""
 
-#: ccdfunc.c:1042
+#: ccdfunc.c:1047
 msgid "Need exposition time!"
 msgstr ""
 
-#: server.c:127
+#: server.c:129
 msgid "Can't unlock socket mutex"
 msgstr ""
 
-#: server.c:165
+#: server.c:167
 msgid "Can't allocate memory for image"
 msgstr ""
 
-#: server.c:167
+#: server.c:169
 msgid "Can't init camera data"
 msgstr ""
 
-#: server.c:204
+#: server.c:206
 msgid "Camera disconnected"
 msgstr ""
 
-#: server.c:210
+#: server.c:212
 msgid "Something's wrong with camera"
 msgstr ""
 
-#: server.c:276
+#: server.c:278
 msgid "No camera device"
 msgstr ""
 
-#: server.c:1124
+#: server.c:1126
 msgid "server(): need at least command socket fd"
 msgstr ""
 
-#: server.c:1132
+#: server.c:1134
 msgid "Server run without image transport socket"
 msgstr ""
 
-#: server.c:1168
+#: server.c:1170
 msgid "No devices found"
 msgstr ""
 
-#: server.c:1231
+#: server.c:1233
 msgid "Client wants an image, but there's no data"
 msgstr ""
 
-#: server.c:1263
+#: server.c:1265
 msgid "Limit of connections reached"
 msgstr ""
 
-#: server.c:1339
+#: server.c:1341
 #, c-format
 msgid "Can't create %s"
 msgstr ""
 
-#: server.c:1375
+#: server.c:1377
 msgid "Can't lock mutex"
 msgstr ""
 
@@ -923,51 +923,51 @@ msgstr ""
 msgid "Can't create capturing thread"
 msgstr ""
 
-#: imageview.c:51
+#: imageview.c:53
 msgid "Already initialized!"
 msgstr ""
 
-#: imageview.c:423
+#: imageview.c:425
 msgid "Can't init mutex!"
 msgstr ""
 
-#: imageview.c:542
+#: imageview.c:544
 #, c-format
 msgid "Histogram conversion: %s"
 msgstr ""
 
-#: imageview.c:782
+#: imageview.c:784
 #, c-format
 msgid "Missed %zd images"
 msgstr ""
 
-#: imageview.c:880
+#: imageview.c:882
 msgid "No image changing function defined"
 msgstr ""
 
-#: imageview.c:887
+#: imageview.c:889
 msgid "Can't open OpenGL window, image preview will be inaccessible"
 msgstr ""
 
 #. save image
-#: imageview.c:921
+#: imageview.c:923
 msgid "Make screenshot"
 msgstr ""
 
-#: imageview.c:925
+#: imageview.c:927
 #, c-format
 msgid "Set output prefix to %s"
 msgstr ""
 
-#: imageview.c:938
+#: imageview.c:940
 #, c-format
 msgid "Equalization of histogram: %s"
 msgstr ""
 
-#: imageview.c:938
+#: imageview.c:940
 msgid "on"
 msgstr ""
 
-#: imageview.c:938
+#: imageview.c:940
 msgid "off"
 msgstr ""

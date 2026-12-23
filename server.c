@@ -33,6 +33,8 @@
 #include "server.h"
 #include "socket.h"
 
+extern void signals(int);
+
 static int parsestring(int fd, cc_handleritem *handlers, char *str);
 
 static atomic_int camdevno = 0, wheeldevno = 0, focdevno = 0; // current devices numbers

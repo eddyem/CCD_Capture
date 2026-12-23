@@ -124,10 +124,11 @@ set(LCPATH ${CMAKE_SOURCE_DIR}/locale/ru)
 set(PO_FILE ${LCPATH}/messages.po)
 set(MO_FILE ${LCPATH}/LC_MESSAGES/${PROJ}.mo)
 set(RU_FILE ${LCPATH}/ru.po)
+set(RU_STAMP ${CMAKE_CURRENT_BINARY_DIR}/ru_file_updated.stamp)
 
 # exe & lib files
 add_library(${PROJLIB} SHARED ${LIBSRC})
-add_executable(${PROJ} ${SOURCES} ${PO_FILE} ${MO_FILE})
+add_executable(${PROJ} ${SOURCES})
 target_link_libraries(${PROJ} ${CFITSIO_LIBRARIES} ${X11_LIBRARIES} ${OPENGL_LIBRARIES} ${GLUT_LIBRARIES} ${${PROJ}_LIBRARIES} -lm ${CMAKE_DL_LIBS} ${PROJLIB})
 target_link_libraries(${PROJLIB} ${CFITSIO_LIBRARIES} ${${PROJLIB}_LIBRARIES})
 target_include_directories(${PROJ} PUBLIC ${${PROJ}_INCLUDE_DIRS} .)
@@ -139,8 +140,7 @@ set_target_properties(${PROJLIB} PROPERTIES PUBLIC_HEADER ${LIBHEADER})
 
 include(GNUInstallDirs)
 # Installation of the program
-install(FILES ${MO_FILE} DESTINATION "share/locale/ru/LC_MESSAGES")
-install(TARGETS ${PROJ} DESTINATION "bin")
+install(TARGETS ${PROJ} RUNTIME DESTINATION "bin")
 install(TARGETS ${PROJLIB} LIBRARY DESTINATION ${CMAKE_INSTALL_LIBDIR}
         PUBLIC_HEADER DESTINATION ${CMAKE_INSTALL_INCLUDEDIR})
 install(FILES ${PCFILE} DESTINATION ${CMAKE_INSTALL_LIBDIR}/pkgconfig)
@@ -160,21 +160,30 @@ add_custom_command(
     COMMAND ${GETTEXT_XGETTEXT_EXECUTABLE} --from-code=koi8-r ${SOURCES} -c -k_ -kN_ -o ${PO_FILE}
     COMMAND sed -i 's/charset=.*\\\\n/charset=koi8-r\\\\n/' ${PO_FILE}
     DEPENDS ${SOURCES}
+    COMMENT "Extracting messages -> ${PO_FILE}"
 )
+
+add_custom_command(
+    OUTPUT ${RU_STAMP}
+    COMMAND ${CMAKE_COMMAND}
+            -DRU_FILE=${RU_FILE}
+            -DPO_FILE=${PO_FILE}
+            -DGETTEXT_MSGMERGE_EXECUTABLE=${GETTEXT_MSGMERGE_EXECUTABLE}
+            -P ${CMAKE_SOURCE_DIR}/update_ru_po.cmake
+    COMMAND ${CMAKE_COMMAND} -E touch ${RU_STAMP}
+    DEPENDS ${PO_FILE}
+    COMMENT "Updating ru.po"
+    VERBATIM
+)
+
 # we need this to prewent ru.po & .mo from deleting by make clean
 add_custom_command(
     OUTPUT ${MO_FILE}
     COMMAND ${GETTEXT_MSGFMT_EXECUTABLE} ${RU_FILE} -o ${MO_FILE}
-    DEPENDS ru_file_updated
+    DEPENDS ${RU_STAMP} ${RU_FILE}
+    COMMENT "Compiling ${MO_FILE}"
 )
 
-add_custom_target(
-    OUTPUT ru_file_updated
-    COMMAND [ -f ${RU_FILE} ] && ${GETTEXT_MSGMERGE_EXECUTABLE} -Uis ${RU_FILE} ${PO_FILE} || cp ${PO_FILE} ${RU_FILE}
-    COMMAND ${CMAKE_COMMAND} -E touch ru_file_updated
-    DEPENDS ${PO_FILE}
-)
-
-add_custom_target(MO_FILE ALL DEPENDS ${MO_FILE})
-add_dependencies(${PROJ} MO_FILE)
-install(FILES ${MO_FILE} DESTINATION "${LOCALEDIR}/ru/LC_MESSAGES")
+add_custom_target(translations ALL DEPENDS ${MO_FILE})
+add_dependencies(${PROJ} translations)
+install(FILES ${MO_FILE} DESTINATION "${LOCALEDIR}/ru/LC_MESSAGES" BUILD_DEPENDS translations)

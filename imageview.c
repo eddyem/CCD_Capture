@@ -30,6 +30,8 @@
 #include "ccd_omp.h"
 #include "socket.h" // for timestamp
 
+extern void signals(int);
+
 windowData *win = NULL; // main window (common variable for events.c)
 static pthread_t GLUTthread = 0; // main GLUT thread
 static int imequalize = FALSE;
