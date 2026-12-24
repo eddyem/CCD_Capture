@@ -7,7 +7,7 @@
 msgid   ""
 msgstr  "Project-Id-Version: 0.0.1\n"
         "Report-Msgid-Bugs-To: \n"
-        "POT-Creation-Date: 2026-12-23 12:18+0300\n"
+        "POT-Creation-Date: 2026-12-24 11:02+0300\n"
         "PO-Revision-Date: 2026-07-24 08:59+0300\n"
         "Last-Translator: Edward V. Emelianov <eddyem@yandex.ru>\n"
         "Language: russian\n"
@@ -61,7 +61,7 @@ msgstr  "уровень Gain CMOS"
 msgid   "Camera device not pointed"
 msgstr  "Устройство свеоприемника не подключено"
 
-#: server.c:206
+#: server.c:208
 #, fuzzy
 msgid   "Camera disconnected"
 msgstr  "Таймаут сервера"
@@ -92,11 +92,11 @@ msgstr  "У плагина камеры нет сеттера экспозиции"
 msgid   "Camera plugin have no fun speed setter"
 msgstr  "У плагина камеры нет сеттера скорости вентилятора"
 
-#: ccdfunc.c:876 ccdfunc.c:955 server.c:249
+#: ccdfunc.c:876 ccdfunc.c:955 server.c:251
 msgid   "Camera plugin have no function `capture`"
 msgstr  "У плагина камеры нет функции `capture`"
 
-#: ccdfunc.c:864 ccdfunc.c:942 server.c:226
+#: ccdfunc.c:864 ccdfunc.c:942 server.c:228
 msgid   "Camera plugin have no function `start exposition`"
 msgstr  "У плагина камеры нет функции `start exposition`"
 
@@ -117,7 +117,7 @@ msgstr  "Не могу захватить изображение"
 msgid   "Can't allocate image memory"
 msgstr  "Не могу заблокировать разделяемую память"
 
-#: server.c:167
+#: server.c:168
 msgid   "Can't allocate memory for image"
 msgstr  "Не могу выделить память для изображения"
 
@@ -137,7 +137,7 @@ msgstr  "Не могу изменить тип кадра"
 msgid   "Can't configure (unsupported?)"
 msgstr  "Не могу сконфигурировать (опция не поддерживается?)"
 
-#: server.c:1341
+#: server.c:1349
 #, c-format
 msgid   "Can't create %s"
 msgstr  "Не могу создать %s"
@@ -196,7 +196,7 @@ msgstr  "Не могу захватить изображение"
 msgid   "Can't home focuser"
 msgstr  "Не могу установить фокусер в нуль"
 
-#: server.c:169
+#: server.c:170
 #, fuzzy
 msgid   "Can't init camera data"
 msgstr  "Не могу инициализировать мьютекс!"
@@ -205,7 +205,7 @@ msgstr  "Не могу инициализировать мьютекс!"
 msgid   "Can't init mutex!"
 msgstr  "Не могу инициализировать мьютекс!"
 
-#: server.c:1377
+#: server.c:1385
 msgid   "Can't lock mutex"
 msgstr  "Не могу заблокировать мьютекс"
 
@@ -282,7 +282,7 @@ msgstr  "Не могу установить номер активного колеса"
 msgid   "Can't set answer timeout to %g"
 msgstr  "Не могу установить таймаут ответа в %g"
 
-#: ccdfunc.c:725 server.c:363
+#: ccdfunc.c:725 server.c:370
 #, c-format
 msgid   "Can't set binning %dx%d"
 msgstr  "Не могу установить биннинг %dx%d"
@@ -310,7 +310,7 @@ msgstr  "Не могу установить скорость вентиляторов"
 msgid   "Can't set gain to %g"
 msgstr  "Не могу установить gain в %g"
 
-#: ccdfunc.c:737 server.c:365
+#: ccdfunc.c:737 server.c:372
 msgid   "Can't set given geometry"
 msgstr  "Не могу установить геометрию"
 
@@ -338,7 +338,7 @@ msgstr  "Не могу установить скорость считывания"
 msgid   "Can't set wheel position %d"
 msgstr  "Не могу установить положение колеса %d"
 
-#: ccdfunc.c:866 ccdfunc.c:944 server.c:230
+#: ccdfunc.c:866 ccdfunc.c:944 server.c:232
 msgid   "Can't start exposition"
 msgstr  "Не могу начать экспозицию"
 
@@ -355,7 +355,7 @@ msgstr  "Не могу одновременно использовать имя файла и префикс"
 msgid   "Capture frame %d"
 msgstr  "Захват кадра %d"
 
-#: server.c:1233
+#: server.c:1241
 msgid   "Client wants an image, but there's no data"
 msgstr  "Клиент ждет изображения, но данные отсутствуют"
 
@@ -527,7 +527,7 @@ msgid   "Image wasn't received, state: %d, waiting: %g, lastNo: %d, curNo: %d "
 msgstr  "Изображение не было получено. Состояние: %d, ожидание: %g, последний "
         "номер: %d, текущий номер: %d (таймаут: %g)"
 
-#: server.c:1265
+#: server.c:1273
 msgid   "Limit of connections reached"
 msgstr  "Достигнут предел количества подключений"
 
@@ -574,7 +574,7 @@ msgstr  "N засвечиваний перед экспозицией (по умолчанию: 1)"
 msgid   "Need exposition time!"
 msgstr  "Укажите время экспозиции!"
 
-#: server.c:278
+#: server.c:280
 msgid   "No camera device"
 msgstr  "Не указано устройство камеры"
 
@@ -582,7 +582,7 @@ msgstr  "Не указано устройство камеры"
 msgid   "No cameras found"
 msgstr  "Камер не обнаружено"
 
-#: server.c:1170
+#: server.c:1174
 #, fuzzy
 msgid   "No devices found"
 msgstr  "Турелей не обнаружено"
@@ -638,7 +638,7 @@ msgstr  "Сервер отключен"
 msgid   "Server disconnected?"
 msgstr  "Сервер отключен?"
 
-#: server.c:1134
+#: server.c:1138
 msgid   "Server run without image transport socket"
 msgstr  "Сервер запущен без транспортного сокета (только SHM)"
 
@@ -680,7 +680,7 @@ msgstr  "Команда затвора: %s\n"
 msgid   "Some error when capture"
 msgstr  "Ошибка при захвате"
 
-#: server.c:212
+#: server.c:214
 msgid   "Something's wrong with camera"
 msgstr  "Что-то камере поплохело"
 
@@ -921,7 +921,7 @@ msgstr  "8-битный режим"
 msgid   "server's host name"
 msgstr  "имена наблюдателей"
 
-#: server.c:1126
+#: server.c:1130
 msgid   "server(): need at least command socket fd"
 msgstr  "server(): нужен как минимум дескриптор командного сокета"
 

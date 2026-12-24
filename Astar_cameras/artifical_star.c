@@ -92,7 +92,7 @@ static const double rotanmin = 0., rotanmax = 1295999; // 0..360degr-1''
 static double dX = 0., dY = 0.; // current "sky" coordinates (arcsec) relative to field center (according vdrift)
 static double rotangle = 0., sinr = 0., cosr = 1.; // current rotation angle (arcsec) around x0/y0 and its sin/cos
 static int Xc = 0, Yc = 0; // current pixel coordinates of "sky" center (due to current image size, clip and scale) + fluctuations
-static double Tstart = -1.; // global acquisition start
+static double Tstart = -1.; // moving parameters' changing time
 static double Xfluct = 0., Yfluct = 0.; // fluctuation additions in arcsec
 static il_Image *star = NULL; // template of star 0m
 static double FWHM0 = 0., scale0 = 0., BETA0 = 0.; // template fwhm/scale
@@ -524,7 +524,7 @@ static cc_hresult setXYs(const char *str, cc_charbuff *ans){
         cc_charbufaddline(ans, buf);
     }
     else{ return CC_RESULT_BADKEY;} // unreachable
-
+    Tstart = sl_dtime(); // refresh starting time
     return CC_RESULT_SILENCE;
 }
 
@@ -580,6 +580,12 @@ static cc_hresult loadmask(const char *str, cc_charbuff *ans){
     return res;
 }
 
+// "Tester" called each time user change speeds of image running
+static cc_hresult refreshTstart(const char _U_ *str, cc_charbuff _U_ *ans){
+    Tstart = sl_dtime(); // refresh starting time
+    return CC_RESULT_OK;
+}
+
 static cc_hresult loadbg(const char *str, cc_charbuff *ans){
     if(!str || !ans) return CC_RESULT_BADKEY;
     char buf[FILENAME_MAX+32], *bptr = buf;
@@ -615,15 +621,15 @@ static cc_parhandler_t handlers[] = {
     {"mag", "Next star magnitude: 0m is 0xffff/0xff (16/8 bit) ADUs per second", setmag, NULL, (void*)&magmin, (void*)&magmax, CC_PAR_DOUBLE},
     {"mask", "load mask image (binary, ANDed)", loadmask, (void*)&maskfilename, NULL, NULL, CC_PAR_STRING},
     {"nstars", "set amount of stars (not more than " Stringify(MAX_STARS) ")", NULL, (void*)&settings.Nstars, (void*)&nummin, (void*)&nummax, CC_PAR_INT},
-    {"rotangle", "Starting rotation angle (arcsec)", NULL, (void*)&settings.rotan0, (void*)&rotanmin, (void*)&rotanmax, CC_PAR_DOUBLE},
-    {"scale", "CCD scale: arcsec/pix", NULL, (void*)&settings.scale, (void*)&scalemin, (void*)&scalemax, CC_PAR_DOUBLE},
-    {"vr", "rotation speed (arcsec/s)", NULL, (void*)&settings.vR, (void*)&vrotmin, (void*)&vrotmax, CC_PAR_DOUBLE},
-    {"vx", "X axe drift speed (arcsec/s)", NULL, (void*)&settings.vX, (void*)&vmin, (void*)&vmax, CC_PAR_DOUBLE},
-    {"vy", "Y axe drift speed (arcsec/s)", NULL, (void*)&settings.vY, (void*)&vmin, (void*)&vmax, CC_PAR_DOUBLE},
+    {"rotangle", "Starting rotation angle (arcsec)", refreshTstart, (void*)&settings.rotan0, (void*)&rotanmin, (void*)&rotanmax, CC_PAR_DOUBLE},
+    {"scale", "CCD scale: arcsec/pix", refreshTstart, (void*)&settings.scale, (void*)&scalemin, (void*)&scalemax, CC_PAR_DOUBLE},
+    {"vr", "rotation speed (arcsec/s)", refreshTstart, (void*)&settings.vR, (void*)&vrotmin, (void*)&vrotmax, CC_PAR_DOUBLE},
+    {"vx", "X axe drift speed (arcsec/s)", refreshTstart, (void*)&settings.vX, (void*)&vmin, (void*)&vmax, CC_PAR_DOUBLE},
+    {"vy", "Y axe drift speed (arcsec/s)", refreshTstart, (void*)&settings.vY, (void*)&vmin, (void*)&vmax, CC_PAR_DOUBLE},
     {"x", "X coordinate of next star (arcsec, in field coordinate system)", setXYs, NULL, NULL, NULL, CC_PAR_DOUBLE},
     {"y", "Y coordinate of next star (arcsec, in field coordinate system)", setXYs, NULL, NULL, NULL, CC_PAR_DOUBLE},
-    {"xc", "x center of field in array coordinates", NULL, (void*)&settings.x0, NULL, NULL, CC_PAR_INT},
-    {"yc", "y center of field in array coordinates", NULL, (void*)&settings.y0, NULL, NULL, CC_PAR_INT},
+    {"xc", "x center of field in array coordinates", refreshTstart, (void*)&settings.x0, NULL, NULL, CC_PAR_INT},
+    {"yc", "y center of field in array coordinates", refreshTstart, (void*)&settings.y0, NULL, NULL, CC_PAR_INT},
     //{"", "", NULL, (void*)&settings., (void*)&, (void*)&, CC_PAR_DOUBLE},
     CC_PARHANDLER_END
 };

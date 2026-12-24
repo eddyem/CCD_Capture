@@ -331,7 +331,7 @@ static int lockshm(){
     double t0 = sl_dtime();
     while(sl_dtime() - t0 < MUTEX_LOCK_TMOUT){
         if(cc_lock_shm(FALSE)){
-            DBG("Locked");
+            //DBG("Locked");
             locked = TRUE;
             break;
         }

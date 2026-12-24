@@ -55,9 +55,9 @@ int cc_lock_shm(int isserver){
         ++ts.tv_sec;
     }
 #ifdef EBUG
-    double tstart = sl_dtime();
+    //double tstart = sl_dtime();
 #endif
-    DBG("Try to lock");
+    //DBG("Try to lock");
     int locked = TRUE;
     while(locked){
         if(0 == sem_timedwait(sem, &ts)){
@@ -77,9 +77,9 @@ int cc_lock_shm(int isserver){
             break;
         }
     }
-    DBG("locked=%d; time=%g", locked, sl_dtime() - tstart);
+   // DBG("locked=%d; time=%g", locked, sl_dtime() - tstart);
     if(!locked){
-        DBG("Semaphore locked");
+        //DBG("Can't lock semaphore");
         return TRUE;
     }
     if(isserver){
@@ -111,7 +111,7 @@ void cc_unlock_shm(){
             return;
         }
     }
-    DBG("Semaphore unlocked");
+   // DBG("Semaphore unlocked");
 }
 
 void cc_init_sem(int isserver){
@@ -621,21 +621,32 @@ int cc_read2buf(int fd, cc_strbuff *buf){
     int ret = FALSE;
     if(!buf) return FALSE;
     pthread_mutex_lock(&buf->mutex);
-    if(!buf->buf || buf->buflen >= buf->bufsize) goto ret;
+    if(!buf->buf || buf->buflen >= buf->bufsize){
+        DBG("wrong buffer");
+        goto ret;
+    }
     size_t maxlen = buf->bufsize - buf->buflen;
     ssize_t rd;
     do{
+        errno = 0;
         rd = read(fd, buf->buf + buf->buflen, maxlen);
+        DBG("read() got %zd", rd);
         if(rd <= 0){
             if(errno == EINTR){
                 DBG("errno=%d, '%s'", errno, strerror(errno));
                 continue;
             }
+            WARN("read()");
             goto ret; // EAGAIN or other error -> client disconnected
         }else break;
     }while(1);
-    DBG("got %zd bytes", rd);
-    if(rd) buf->buflen += rd;
+    if(rd){
+        buf->buflen += rd;
+#ifdef EBUG
+        buf->buf[buf->buflen] = 0;
+#endif
+        DBG("got %zd bytes (%s)", rd, buf->buf);
+    }
     ret = TRUE;
 ret:
     pthread_mutex_unlock(&buf->mutex);
@@ -666,7 +677,7 @@ size_t cc_getline(cc_strbuff *b){
     if(!b->buf || !b->string) goto ret;
     char *ptr = b->buf;
     for(; idx < b->buflen; ++idx) if(*ptr++ == '\n') break;
-    if(idx == b->buflen){
+    if(idx == b->buflen || idx == 0){
         idx = 0; // didn't fount '\n'
         goto ret;
     }
@@ -677,7 +688,7 @@ size_t cc_getline(cc_strbuff *b){
         memmove(b->buf, b->buf+idx, b->buflen-idx);
         b->buflen -= idx;
     }else b->buflen = 0;
-    DBG("got string `%s`", b->string);
+    DBG("got string `%s` (%zd bytes)", b->string, minlen);
 ret:
     pthread_mutex_unlock(&b->mutex);
     return idx;
@@ -717,10 +728,17 @@ double cc_getAnsTmout(){return answer_timeout;}
  * @return CC_RESULT_OK if got same string or other error
  */
 static cc_hresult ask4cmd(int fd, cc_strbuff *buf, const char *cmdwargs){
-    DBG("ask for command %s", cmdwargs);
+    DBG("ask for command %s, fd=%d", cmdwargs, fd);
+    if(fd < 0) return CC_RESULT_BADVAL;
     char *keyptr = strdup(cmdwargs), *key = keyptr;
-    cc_get_keyval(&key); // pick out key from `cmdwargs`
+    char *val = cc_get_keyval(&key); // pick out key from `cmdwargs`
+    if(strcmp(key, CC_CMD_PLUGINCMD) == 0){
+        DBG("Got 'plugincmd -> parse further");
+        key = val;
+        cc_get_keyval(&key);
+    }
     int l = strlen(key);
+    DBG("Got key '%s' (%d bytes)", key, l);
     cc_hresult ret = CC_RESULT_FAIL;
     for(int i = 0; i < ntries; ++i){
         DBG("Try %d time", i+1);
@@ -728,17 +746,22 @@ static cc_hresult ask4cmd(int fd, cc_strbuff *buf, const char *cmdwargs){
         double t0 = sl_dtime();
         while(sl_dtime() - t0 < answer_timeout){
             int r = sl_canread(fd);
-            if(r == 0) continue;
-            else if(r < 0){
+            if(r == 0){
+                usleep(1000);
+                continue;
+            } else if(r < 0){
                 LOGERR("Socket disconnected");
                 WARNX(_("Socket disconnected"));
                 ret = CC_RESULT_DISCONNECTED;
                 goto rtn;
             }
             while(cc_refreshbuf(fd, buf));
-            DBG("read");
+            usleep(100000);
+
             size_t got = 0;
             while((got = cc_getline(buf))){
+                t0 = sl_dtime();
+                DBG("got=%zd (%s); key=%s, l=%d", got, buf->string, key, l);
                 if(got >= BUFSIZ){
                     DBG("Client fd=%d gave buffer overflow", fd);
                     LOGMSG("SERVER client fd=%d buffer overflow", fd);
@@ -942,7 +965,7 @@ cc_hresult cc_plugin_customcmd(const char *str, cc_parhandler_t *handlers, cc_ch
 #define PRINTVAL(v) do{if(ans){int l = print_val(phptr->type, phptr->v, bptr, L); bptr += l; L -= l; if(L <= 0){buf[511] = 0; L = 0; bptr = &buf[511];}}}while(0)
     while(phptr->cmd){
         if(0 == strcmp(kptr, phptr->cmd)){
-            char *bptr = buf; size_t L = 511;
+            char *bptr = buf; size_t L = sizeof(buf)-1;
             result = CC_RESULT_OK;
             if(phptr->checker) result = phptr->checker(str, ans);
             if(result == CC_RESULT_OK && phptr->ptr){ // setter/getter
@@ -976,17 +999,18 @@ cc_hresult cc_plugin_customcmd(const char *str, cc_parhandler_t *handlers, cc_ch
 #undef UPDATE_VAL
                 }}else result = CC_RESULT_SILENCE; // getter - don't show "OK"
                 DBG("res=%d", result);
-                if(result == CC_RESULT_SILENCE || result == CC_RESULT_OK){
+                if(result == CC_RESULT_SILENCE){
                     ADDL("%s=", phptr->cmd);
                     PRINTVAL(ptr);
                 }
-                if(ans) cc_charbufaddline(ans, buf);
+                if(ans && L < sizeof(buf)-1) cc_charbufaddline(ans, buf);
             }
             break;
         }
         ++phptr;
     }
     if(ans && result == CC_RESULT_BADKEY){ // cmd not found - display full help
+        result = CC_RESULT_SILENCE;
         cc_charbufaddline(ans, "Custom plugin commands:\n");
         phptr = handlers;
         while(phptr->cmd){

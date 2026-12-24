@@ -916,7 +916,7 @@ int viewer(imagefunc newimage){
         }
         if(!win->winevt){
             //DBG("No events");
-            //usleep(1000);
+            usleep(1000);
             continue;
         }
         if(win->winevt & WINEVT_SAVEIMAGE){ // save image

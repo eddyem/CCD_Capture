@@ -117,7 +117,7 @@ static pthread_mutex_t locmutex = PTHREAD_MUTEX_INITIALIZER; // mutex for wheel/
 // return TRUE if `locmutex` can be locked
 static int lock(){
     if(pthread_mutex_trylock(&locmutex)){
-        DBG("\n\nAlready locked &locmutex");
+        //DBG("\n\nAlready locked &locmutex");
         return FALSE;
     }
     //DBG("\n\nLOCK(&locmutex)");
@@ -157,7 +157,8 @@ static void fixima(){
         LOGDBG("fixima(): force unlock");
         DBG("Still locked from outside -> unlock/lock");
         while(!lock()) unlock(); // force unlocking if can't do this gracefully
-    }else DBG("LOCK takes %gs", sl_dtime()-t0);
+    }
+    DBG("LOCK takes %gs", sl_dtime()-t0);
     int raw_width = curformat.w / GP->hbin,  raw_height = curformat.h / GP->vbin;
     TIMESTAMP("Check SHM image");
     // allocate memory for largest possible image
@@ -193,6 +194,7 @@ static void fixima(){
     cc_unlock_shm();
     LOGDBG("fixima(): SHM UNlocked");
     unlock();
+    DBG("\t\tUNLocked");
     TIMESTAMP("All OK");
 }
 
@@ -278,21 +280,25 @@ static void* processCAM(_U_ void *d){
         ERRX(_("No camera device"));
     }
     double logt = 0;
+    /*
 #ifdef EBUG
     double T = sl_dtime();
 #endif
+    */
     while(isrunning){
         int curflags = atomic_load(&camflags);
         if(curflags & FLAG_RESTARTSERVER){
             LOGERR("User asks to restart");
             signals(1);
         }
+        /*
 #ifdef EBUG
         if(sl_dtime() - T > 5.){
             T = sl_dtime();
             printf("\t\t\tprocessCAM(), 5 seconds\n");
         }
 #endif
+        */
         usleep(1000);
         if(tremain < 0.5 && tremain > 0.) usleep(tremain*1e6);
         if(lock()){
@@ -319,6 +325,7 @@ static void* processCAM(_U_ void *d){
                 camstate = CAMERA_IDLE;
                 infty = 0; // also cancel infinity loop
                 unlock();
+                DBG("\t\tUNLocked");
                 continue;
             }
             unlock();
@@ -452,7 +459,6 @@ static cc_hresult binhandler(_U_ int fd, const char *key, const char *val){
                 return CC_RESULT_FAIL;
             curformat = camera->geometry;
         }
-        fixima();
     }
     if(!camera->getbin) return CC_RESULT_SILENCE;
     int r = camera->getbin(&GP->hbin, &GP->vbin);
@@ -622,7 +628,6 @@ static cc_hresult formathandler(int fd, const char *key, const char *val){
         if(!r) return CC_RESULT_FAIL;
         curformat = camera->geometry;
         DBG("curformat: w=%d, h=%d", curformat.w, curformat.h);
-        fixima();
     }
     if(0 == strcmp(key, CC_CMD_FRAMEMAX)) snprintf(buf, 63, CC_CMD_FRAMEMAX "=%d,%d,%d,%d",
         frmformatmax.xoff, frmformatmax.yoff, maxx, maxy);
@@ -693,7 +698,6 @@ static cc_hresult _8bithandler(int fd, _U_ const char *key, const char *val){
         int s = atoi(val);
         if(s != 0 && s != 1) return CC_RESULT_BADVAL;
         if(!camera->setbitdepth(!s)) return CC_RESULT_FAIL;
-        fixima();
         GP->_8bit = s;
     }
     snprintf(buf, 63, CC_CMD_8BIT "=%d", GP->_8bit);
@@ -1207,16 +1211,20 @@ void server(int unixsock, int sock, int imsock){
             ++Nopened;
         }
     }
+    /*
 #ifdef EBUG
     double T = sl_dtime();
 #endif
+    */
     while(isrunning == 1){
+    /*
 #ifdef EBUG
         if(sl_dtime() - T > 5.){
             T = sl_dtime();
             printf("\t\t\tserver(), 5 seconds\n");
         }
 #endif
+    */
         poll(poll_set, nfd, 1); // max timeout - 1ms
         //if(imsock > -1 && sl_canread(imsock) > 0){
         if(imsock > -1 && (poll_set[imgIDX].revents & POLLIN)){
@@ -1369,28 +1377,33 @@ static int parsestring(int fd, cc_handleritem *handlers, char *str){
         if(strcmp(str, h->key)) continue;
         cc_hresult r = CC_RESULT_OK;
         int l = FALSE;
+        double t0 = sl_dtime();
         if(h->chkfunction){
-            double t0 = sl_dtime();
-            do{ l = lock(); } while(!l && sl_dtime() - t0 < CC_BUSY_TIMEOUT);
+            while(!(l = lock()) && sl_dtime() - t0 < CC_BUSY_TIMEOUT) usleep(100);
             DBG("time: %g", sl_dtime() - t0);
             if(!l){
                 WARN(_("Can't lock mutex")); //signals(1);
                 return CC_RESULT_BUSY; // long blocking work
             }
+            DBG("\t\tLocked");
             r = h->chkfunction(val);
+            DBG("chkfunction() time: %g", sl_dtime() - t0);
         } // else NULL instead of chkfuntion -> don't check and don't lock mutex
         if(r == CC_RESULT_OK){ // no test function or it returns TRUE
             if(h->handler) r = h->handler(fd, str, val);
             else r = CC_RESULT_FAIL;
+            DBG("handler() time: %g", sl_dtime() - t0);
         }
         if(l){
             unlock();
+            DBG("\t\tUNLocked");
         }
         if(r == CC_RESULT_DISCONNECTED){
             DBG("handler return CC_RESULT_DISCONNECTED");
             return FALSE;
         }
         DBG("handler returns with '%s' (%d)", cc_hresult2str(r), r);
+        if(r == CC_RESULT_SILENCE) return TRUE;
         return cc_sendstrmessage(fd, cc_hresult2str(r));
     }
     DBG("Command not found!");
