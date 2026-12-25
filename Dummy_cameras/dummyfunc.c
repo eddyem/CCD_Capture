@@ -277,7 +277,7 @@ static cc_parhandler_t handlers[] = {
     CC_PARHANDLER_END
 };
 
-static cc_hresult plugincmd(const char *str, cc_charbuff *buf){
+static cc_hresult plugincmd(const char *str, sl_ringbuffer_t *buf){
     return cc_plugin_customcmd(str, handlers, buf);
 }
 

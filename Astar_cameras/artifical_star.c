@@ -500,14 +500,14 @@ static cc_hresult setstarno(const char *str, cc_charbuff *ans){
     return CC_RESULT_SILENCE;
 }*/
 
-static cc_hresult setXYs(const char *str, cc_charbuff *ans){
+static cc_hresult setXYs(const char *str, sl_ringbuffer_t *ans){
     char buf[256], *bptr = buf;
     strncpy(buf, str, 255);
     char *val = cc_get_keyval(&bptr);
     if(!val){ // getter - show all
         for(int i = 0; i < settings.Nstars; ++i){
             snprintf(buf, 255, "x[%d]=%g, y[%d]=%g\n", i, settings.xs[i], i, settings.ys[i]);
-            cc_charbufaddline(ans, buf);
+            sl_RB_writestr(ans, buf);
         }
         return CC_RESULT_SILENCE;
     }
@@ -516,19 +516,19 @@ static cc_hresult setXYs(const char *str, cc_charbuff *ans){
         DBG("x[%d]=%g", settings.curstarno, dval);
         settings.xs[settings.curstarno] = dval;
         snprintf(buf, 255, "x[%d]=%g\n", settings.curstarno, dval);
-        cc_charbufaddline(ans, buf);
+        sl_RB_writestr(ans, buf);
     } else if(strcmp(bptr, "y") == 0){
         DBG("y[%d]=%g", settings.curstarno, dval);
         settings.ys[settings.curstarno] = dval;
         snprintf(buf, 255, "y[%d]=%g\n", settings.curstarno, dval);
-        cc_charbufaddline(ans, buf);
+        sl_RB_writestr(ans, buf);
     }
     else{ return CC_RESULT_BADKEY;} // unreachable
     Tstart = sl_dtime(); // refresh starting time
     return CC_RESULT_SILENCE;
 }
 
-static cc_hresult setmag(const char *str, cc_charbuff *ans){
+static cc_hresult setmag(const char *str, sl_ringbuffer_t *ans){
     if(!str || !ans) return CC_RESULT_BADKEY;
     char buf[256], *bptr = buf;
     strncpy(buf, str, 255);
@@ -536,7 +536,7 @@ static cc_hresult setmag(const char *str, cc_charbuff *ans){
     if(!val){ // getter
         for(int i = 0; i < settings.Nstars; ++i){
             snprintf(buf, 255, "mag[%d]=%g", i, settings.mag[i]);
-            cc_charbufaddline(ans, buf);
+            sl_RB_writestr(ans, buf);
         }
         return CC_RESULT_SILENCE;
     }
@@ -544,17 +544,17 @@ static cc_hresult setmag(const char *str, cc_charbuff *ans){
     if(strcmp(bptr, "mag") != 0) return CC_RESULT_BADKEY;
     if(dval > magmax || dval < magmin){
         snprintf(buf, 255, "%g < mag < %g", magmin, magmax);
-        cc_charbufaddline(ans, buf);
+        sl_RB_writestr(ans, buf);
         return CC_RESULT_BADVAL;
     }
     DBG("mag[%d]=%g", settings.curstarno, dval);
     settings.mag[settings.curstarno] = dval;
     snprintf(buf, 255, "mag[%d]=%g", settings.curstarno, dval);
-    cc_charbufaddline(ans, buf);
+    sl_RB_writestr(ans, buf);
     return CC_RESULT_SILENCE;
 }
 
-static cc_hresult loadmask(const char *str, cc_charbuff *ans){
+static cc_hresult loadmask(const char *str, sl_ringbuffer_t *ans){
     if(!str || !ans) return CC_RESULT_BADKEY;
     char buf[FILENAME_MAX+32], *bptr = buf;
     strncpy(buf, str, FILENAME_MAX+31);
@@ -575,18 +575,18 @@ static cc_hresult loadmask(const char *str, cc_charbuff *ans){
         }else
             snprintf(buf, FILENAME_MAX, "Got image '%s'; w=%d, h=%d, type=%d (impix=%d)", nm, imagemask->width, imagemask->height, imagemask->type, imagemask->pixbytes);
     }
-    cc_charbufaddline(ans, buf);
+    sl_RB_writestr(ans, buf);
     FREE(nm);
     return res;
 }
 
 // "Tester" called each time user change speeds of image running
-static cc_hresult refreshTstart(const char _U_ *str, cc_charbuff _U_ *ans){
+static cc_hresult refreshTstart(const char _U_ *str, sl_ringbuffer_t _U_ *ans){
     Tstart = sl_dtime(); // refresh starting time
     return CC_RESULT_OK;
 }
 
-static cc_hresult loadbg(const char *str, cc_charbuff *ans){
+static cc_hresult loadbg(const char *str, sl_ringbuffer_t *ans){
     if(!str || !ans) return CC_RESULT_BADKEY;
     char buf[FILENAME_MAX+32], *bptr = buf;
     strncpy(buf, str, FILENAME_MAX+31);
@@ -603,7 +603,7 @@ static cc_hresult loadbg(const char *str, cc_charbuff *ans){
     }else{
         snprintf(buf, FILENAME_MAX, "Got image '%s'; w=%d, h=%d, type=%d (impix=%d)", nm, imagebg->width, imagebg->height, imagebg->type, imagebg->pixbytes);
     }
-    cc_charbufaddline(ans, buf);
+    sl_RB_writestr(ans, buf);
     FREE(nm);
     return res;
 }
@@ -634,7 +634,7 @@ static cc_parhandler_t handlers[] = {
     CC_PARHANDLER_END
 };
 
-static cc_hresult plugincmd(const char *str, cc_charbuff *buf){
+static cc_hresult plugincmd(const char *str, sl_ringbuffer_t *buf){
     return cc_plugin_customcmd(str, handlers, buf);
 }
 

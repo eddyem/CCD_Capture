@@ -363,7 +363,7 @@ static cc_parhandler_t handlers[] = {
  * @param buf
  * @return
  */
-static cc_hresult plugincmd(const char _U_ *str, cc_charbuff _U_ *buf){
+static cc_hresult plugincmd(const char _U_ *str, sl_ringbuffer_t _U_ *buf){
     return CC_RESULT_FAIL;
     //return cc_plugin_customcmd(str, handlers, buf);
 }

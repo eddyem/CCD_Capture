@@ -178,15 +178,15 @@ int saveFITS(cc_IMG *img, char **outp){
     // geometry
     size_t p = snprintf(templ, FLEN_CARD, "VIEWFLD = '(%d, %d)(%d, %d)' / Camera maximal field of view", img->field.xoff, img->field.yoff,
              img->field.xoff + img->field.w - 1, img->field.yoff + img->field.h - 1);
-    if(p >= FLEN_CARD) templ[FLEN_CARD] = 0;
+    if(p >= FLEN_CARD) templ[FLEN_CARD-1] = 0;
     FORMKW(templ);
     p = snprintf(templ, FLEN_CARD, "ARRAYFLD = '(%d, %d)(%d, %d)' / Camera full array size (with overscans)", img->array.xoff, img->array.yoff,
              img->array.xoff + img->array.w - 1, img->array.yoff + img->array.h - 1);
-    if(p >= FLEN_CARD) templ[FLEN_CARD] = 0;
+    if(p >= FLEN_CARD) templ[FLEN_CARD-1] = 0;
     FORMKW(templ);
     p = snprintf(templ, FLEN_CARD, "GEOMETRY = '(%d, %d)(%d, %d)' / Camera current frame geometry", img->geometry.xoff, img->geometry.yoff,
              img->geometry.xoff + img->geometry.w - 1, img->geometry.yoff + img->geometry.h - 1);
-    if(p >= FLEN_CARD) templ[FLEN_CARD] = 0;
+    if(p >= FLEN_CARD) templ[FLEN_CARD-1] = 0;
     FORMKW(templ);
     FORMINT("X0", img->geometry.xoff, "Subframe left border without binning");
     FORMINT("Y0", img->geometry.yoff, "Subframe upper border without binning");
@@ -610,11 +610,12 @@ int prepare_ccds(){
         if(!camera->plugincmd) ERRX(_("Camera plugin have no custom commands"));
         else{
             char **p = GP->plugincmd;
-            cc_charbuff *b = cc_charbufnew();
+            sl_ringbuffer_t *b = sl_RB_new(BUFSIZ);
+            if(!b) ERRX(_("Can't allocate ring buffer"));
             int stop = FALSE;
             while(p && *p){
                 DBG("got %s", *p);
-                cc_charbufclr(b);
+                sl_RB_clearbuf(b);
                 cc_hresult r = camera->plugincmd(*p, b);
                 if(r == CC_RESULT_OK || r == CC_RESULT_SILENCE) green(_("Command '%s'"), *p);
                 else{
@@ -622,11 +623,17 @@ int prepare_ccds(){
                     red(_("Command '%s'"), *p);
                 }
                 if(r != CC_RESULT_SILENCE) printf(_(" returns \"%s\""), cc_hresult2str(r));
-                if(b->buflen) printf("\n%s", b->buf);
-                else printf("\n");
+                printf("\n");
+                char line[BUFSIZ];
+                while(sl_RB_datalen(b) > 0){
+                    ssize_t got = sl_RB_readline(b, line, sizeof(line) - 1);
+                    if(got > 0){
+                        printf("%s\n", line);
+                    }else break;
+                }
                 ++p;
             }
-            cc_charbufdel(&b);
+            sl_RB_delete(&b);
             if(stop) signals(9);
         }
     }

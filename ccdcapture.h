@@ -24,6 +24,7 @@
 #include <stddef.h>
 #include <stdint.h>
 #include <stdlib.h> // for size_t
+#include <usefull_macros.h>
 
 // max strings in header
 #define FITS_HEADER_STRINGS_MAX (1000)
@@ -90,26 +91,6 @@ typedef struct { //  __attribute__((packed))
     /* `data` is uint8_t or uint16_t depending on `bitpix` */
     void *data;                 // pointer to data (next byte after this struct) - only for server
 } cc_IMG;
-
-typedef struct{
-    char* buf;      // databuffer
-    size_t bufsize; // size of `buf`
-    size_t buflen;  // current buffer length
-    char *string;   // last \n-ended string from `buf`
-    size_t strlen;  // max length of `string`
-    pthread_mutex_t mutex; // mutex for atomic data access
-} cc_strbuff;
-
-typedef struct{
-    char* buf;      // databuffer
-    size_t bufsize; // size of `buf`
-    size_t buflen;  // current buffer length
-    pthread_mutex_t mutex; // mutex for atomic data access
-} cc_charbuff;
-
-#define cc_buff_lock(b) pthread_mutex_lock(&((b)->mutex))
-#define cc_buff_trylock(b) pthread_mutex_trylock(&((b)->mutex))
-#define cc_buff_unlock(b) pthread_mutex_unlock(&((b)->mutex))
 
 typedef enum{
     SHUTTER_OPEN,       // open shutter now
@@ -185,7 +166,7 @@ typedef struct{
     int (*getTbody)(float *t);  // body T
     int (*getbin)(int *binh, int *binv);
     int (*getio)(int *s);       // get IO-port state
-    cc_hresult (*plugincmd)(const char *str, cc_charbuff *ans); // custom camera plugin command (get string as input, send string as output or NULL if failed)
+    cc_hresult (*plugincmd)(const char *str, sl_ringbuffer_t *ans); // custom camera plugin command (get string as input, send string as output or NULL if failed)
     float pixX, pixY;           // pixel size in um
     cc_frameformat field;       // max field of view (full CCD field without overscans)
     cc_frameformat array;       // array format (with overscans)
@@ -324,7 +305,7 @@ typedef enum{ // parameter type
 typedef struct{ // custom plugin parameters
     const char *cmd;        // text parameter/command
     const char *helpstring; // help string for this parameter
-    cc_hresult (*checker)(const char *str, cc_charbuff *ans); // value checker or custom handler (if don't satisfy common getter/setter); return possible answer in `ans`
+    cc_hresult (*checker)(const char *str, sl_ringbuffer_t *ans); // value checker or custom handler (if don't satisfy common getter/setter); return possible answer in `ans`
     void *ptr;              // pointer to variable (if exists)
     void *min;              // min/max values of `ptr` (or NULL if don't need to check)
     void *max;
@@ -334,21 +315,12 @@ typedef struct{ // custom plugin parameters
 // this record should be last in cc_parhandler_t array for `cc_plugin_customcmd`
 #define CC_PARHANDLER_END   {0}
 
-cc_hresult cc_plugin_customcmd(const char *str, cc_parhandler_t *handlers, cc_charbuff *ans);
+cc_hresult cc_plugin_customcmd(const char *str, cc_parhandler_t *handlers, sl_ringbuffer_t *ans);
 
 void *cc_open_plugin(const char *name);
 cc_Focuser *cc_open_focuser(const char *pluginname);
 cc_Camera *cc_open_camera(const char *pluginname);
 cc_Wheel *cc_open_wheel(const char *pluginname);
-
-cc_charbuff *cc_charbufnew();
-int cc_charbuftest(cc_charbuff *b, size_t maxsize);
-void cc_charbufclr(cc_charbuff *buf);
-void cc_charbufdel(cc_charbuff **buf);
-void cc_charbufput(cc_charbuff *b, const char *s, size_t l);
-void cc_charbufaddline(cc_charbuff *b, const char *s);
-cc_strbuff *cc_strbufnew(size_t size, size_t stringsize);
-void cc_strbufdel(cc_strbuff **buf);
 
 cc_IMG *cc_newimage(uint8_t bitpix, int w, int h);
 int cc_fiximage(uint8_t bitpix, int w, int h, cc_IMG *i);
@@ -363,24 +335,21 @@ int cc_setAnsTmout(double t);
 double cc_getAnsTmout();
 int cc_getNbytes(cc_IMG *image);
 
-int cc_read2buf(int fd, cc_strbuff *buf);
-int cc_refreshbuf(int fd, cc_strbuff *buf);
-size_t cc_getline(cc_strbuff *b);
+int cc_read2rb(int fd, sl_ringbuffer_t *rb);
 int cc_open_socket(int isserver, char *path, char *port, int isnet);
 int cc_senddata(int fd, void *data, size_t l);
 int cc_sendmessage(int fd, const char *msg, int l);
 int cc_sendstrmessage(int fd, const char *msg);
 char *cc_get_keyval(char **keyval);
 cc_IMG *cc_getshm(key_t key, size_t imsize);
-cc_hresult cc_setint(int fd, cc_strbuff *cbuf, const char *cmd, int val);
-cc_hresult cc_getint(int fd, cc_strbuff *cbuf, const char *cmd, int *val);
-cc_hresult cc_setfloat(int fd, cc_strbuff *cbuf, const char *cmd, float val);
-cc_hresult cc_getfloat(int fd, cc_strbuff *cbuf, const char *cmd, float *val);
+cc_hresult cc_setint(int fd, sl_ringbuffer_t *cbuf, const char *cmd, int val);
+cc_hresult cc_getint(int fd, sl_ringbuffer_t *cbuf, const char *cmd, int *val);
+cc_hresult cc_setfloat(int fd, sl_ringbuffer_t *cbuf, const char *cmd, float val);
+cc_hresult cc_getfloat(int fd, sl_ringbuffer_t *cbuf, const char *cmd, float *val);
 
 int cc_addrecord(fitsfile *fp, char *rec);
 char *cc_nextkw(char *buf, char record[FLEN_CARD], int newlines, ptrdiff_t rest);
 int cc_kwfromfile(fitsfile *fp, char *filename);
-//int cc_charbuf2kw(cc_charbuff *b, fitsfile *f);
 
 void cc_init_sem(int isserver);
 int cc_lock_shm(int isserver);

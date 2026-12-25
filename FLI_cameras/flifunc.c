@@ -498,7 +498,8 @@ static int fli_getbin(int *h, int *v){
 static int fli_setgeometry(cc_frameformat *f){
     if(!f) return FALSE;
     TRYFUNC(FLISetImageArea, camdev, f->xoff, f->yoff,
-            f->xoff + f->w/curhbin, f->yoff + f->h/curvbin);
+            f->xoff + f->w, f->yoff + f->h);
+            //f->xoff + f->w/curhbin, f->yoff + f->h/curvbin);
     if(fli_err) return FALSE;
     camera.geometry = *f;
     return TRUE;
@@ -655,14 +656,17 @@ static void camt_free(cam_t **c, int n, flidev_t dev){
 static void fli_closecam(){
     DBG("CAMERA CLOSE");
     camt_free(&camz, camera.Ndevices, camdev);
+    camdev = -1;
 }
 static void fli_closefocuser(){
     DBG("FOCUSER CLOSE");
     camt_free(&focz, focuser.Ndevices, focdev);
+    focdev = -1;
 }
 static void fli_closewheel(){
     DBG("WHEEL CLOSE");
     camt_free(&whlz, wheel.Ndevices, whldev);
+    whldev = -1;
 }
 
 static int fli_ffalse(_U_ float f){ return FALSE; }

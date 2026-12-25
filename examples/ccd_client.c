@@ -91,8 +91,11 @@ int main(int argc, char **argv){
             printf("%4d: %s\n", i, argv[i]);
     }
     if(G.nframes < 1) ERRX("nframes should be > 0");
-    cc_strbuff *cbuf = cc_strbufnew(BUFSIZ, STRBUFSZ);
+
+    sl_ringbuffer_t *cbuf = sl_RB_new(BUFSIZ);
+    if(!cbuf) ERRX("Can't allocate ring buffer");
     int sock = -1;
+
     if(G.node){
         sock = cc_open_socket(FALSE, G.node, G.port, TRUE);
     }else{
@@ -133,8 +136,15 @@ int main(int argc, char **argv){
             }
             usleep(1000);
         }
-        if(cc_refreshbuf(sock, cbuf)){
-            while(cc_getline(cbuf)) printf("\t\tServer sent: `%s`\n", cbuf->string);
+        if(cc_read2rb(sock, cbuf) > 0){
+            char line[STRBUFSZ + 1];
+            while(sl_RB_hasbyte(cbuf, '\n') >= 0){
+                ssize_t got = sl_RB_readline(cbuf, line, STRBUFSZ);
+                if(got > 0){
+                    while(got > 0 && (line[got - 1] == '\n' || line[got - 1] == '\r')) line[--got] = 0;
+                    if(got > 0) printf("\t\tServer sent: `%s`\n", line);
+                }
+            }
         }
         time_t now = time(NULL);
         if(now - oldtime > waittime){
@@ -155,7 +165,7 @@ int main(int argc, char **argv){
     if(xt > 0.){
         if(CC_RESULT_OK != cc_setfloat(sock, cbuf, CC_CMD_EXPOSITION, xt)) red("Can't return exptime to %gs\n", xt);
     }
-    cc_strbufdel(&cbuf);
+    sl_RB_delete(&cbuf);
     close(sock);
     return 0;
 }

@@ -7,7 +7,7 @@
 msgid   ""
 msgstr  "Project-Id-Version: 0.0.1\n"
         "Report-Msgid-Bugs-To: \n"
-        "POT-Creation-Date: 2026-12-24 11:02+0300\n"
+        "POT-Creation-Date: 2026-12-25 11:00+0300\n"
         "PO-Revision-Date: 2026-07-24 08:59+0300\n"
         "Last-Translator: Edward V. Emelianov <eddyem@yandex.ru>\n"
         "Language: russian\n"
@@ -15,7 +15,7 @@ msgstr  "Project-Id-Version: 0.0.1\n"
         "Content-Type: text/plain; charset=koi8-r\n"
         "Content-Transfer-Encoding: 8bit\n"
 
-#: ccdfunc.c:624
+#: ccdfunc.c:625
 #, c-format
 msgid   " returns \"%s\""
 msgstr  " возвращает \"%s\""
@@ -25,7 +25,7 @@ msgstr  " возвращает \"%s\""
 msgid   "%.1f seconds till exposition ends"
 msgstr  "%.1f секунд до окончания экспозиции"
 
-#: ccdfunc.c:891 client.c:546
+#: ccdfunc.c:898 client.c:516
 #, c-format
 msgid   "%d seconds till pause ends\n"
 msgstr  "%d секунд до окончания паузы\n"
@@ -66,11 +66,11 @@ msgstr  "Устройство свеоприемника не подключено"
 msgid   "Camera disconnected"
 msgstr  "Таймаут сервера"
 
-#: client.c:609
+#: client.c:579
 msgid   "Camera in error state"
 msgstr  "Камера в состоянии ошибки"
 
-#: ccdfunc.c:644
+#: ccdfunc.c:651
 #, c-format
 msgid   "Camera model: %s"
 msgstr  "Модель светоприемника: %s"
@@ -83,20 +83,20 @@ msgstr  "У плагина камеры нет функции захвата изображений"
 msgid   "Camera plugin have no custom commands"
 msgstr  "У плагина камеры нет особых команд"
 
-#: ccdfunc.c:744
+#: ccdfunc.c:751
 msgid   "Camera plugin have no exposition setter"
 msgstr  "У плагина камеры нет сеттера экспозиции"
 
-#: ccdfunc.c:635
+#: ccdfunc.c:642
 #, fuzzy
 msgid   "Camera plugin have no fun speed setter"
 msgstr  "У плагина камеры нет сеттера скорости вентилятора"
 
-#: ccdfunc.c:876 ccdfunc.c:955 server.c:251
+#: ccdfunc.c:883 ccdfunc.c:962 server.c:251
 msgid   "Camera plugin have no function `capture`"
 msgstr  "У плагина камеры нет функции `capture`"
 
-#: ccdfunc.c:864 ccdfunc.c:942 server.c:228
+#: ccdfunc.c:871 ccdfunc.c:949 server.c:228
 msgid   "Camera plugin have no function `start exposition`"
 msgstr  "У плагина камеры нет функции `start exposition`"
 
@@ -104,15 +104,15 @@ msgstr  "У плагина камеры нет функции `start exposition`"
 msgid   "Camera plugin have no model name getter"
 msgstr  "У плагина камеры нет геттера названия модели"
 
-#: ccdfunc.c:678
+#: ccdfunc.c:685
 msgid   "Camera plugin have no temperature setter"
 msgstr  "У плагина камеры нет сеттера температуры"
 
-#: client.c:124
+#: client.c:101
 msgid   "Can't allocate buffer"
 msgstr  "Не могу захватить изображение"
 
-#: ccdfunc.c:854
+#: ccdfunc.c:861
 #, fuzzy
 msgid   "Can't allocate image memory"
 msgstr  "Не могу заблокировать разделяемую память"
@@ -121,32 +121,37 @@ msgstr  "Не могу заблокировать разделяемую память"
 msgid   "Can't allocate memory for image"
 msgstr  "Не могу выделить память для изображения"
 
+#: ccdfunc.c:614
+#, fuzzy
+msgid   "Can't allocate ring buffer"
+msgstr  "Не могу захватить изображение"
+
 #: main.c:162
 msgid   "Can't be client and standalone in same time!"
 msgstr  "Не могу одновременно быть клиентом и самостоятельным приложением!"
 
-#: ccdfunc.c:871
+#: ccdfunc.c:878
 msgid   "Can't capture image"
 msgstr  "Не могу захватить изображение"
 
-#: ccdfunc.c:749
+#: ccdfunc.c:756
 msgid   "Can't change frame type"
 msgstr  "Не могу изменить тип кадра"
 
-#: ccdfunc.c:694
+#: ccdfunc.c:701
 msgid   "Can't configure (unsupported?)"
 msgstr  "Не могу сконфигурировать (опция не поддерживается?)"
 
-#: server.c:1349
+#: server.c:1331
 #, c-format
 msgid   "Can't create %s"
 msgstr  "Не могу создать %s"
 
-#: client.c:670 client.c:677
+#: client.c:640 client.c:647
 msgid   "Can't create capturing thread"
 msgstr  "Не могу создать поток захвата изображений"
 
-#: ccdfunc.c:988
+#: ccdfunc.c:995
 msgid   "Can't create grabbing thread"
 msgstr  "Не могу создать поток захвата"
 
@@ -155,16 +160,16 @@ msgstr  "Не могу создать поток захвата"
 msgid   "Can't create log file %s"
 msgstr  "Не могу создать лог-файл"
 
-#: ccdfunc.c:855
+#: ccdfunc.c:862
 #, fuzzy
 msgid   "Can't fill headers with camera data"
 msgstr  "Не могу считать данные изображения"
 
-#: ccdfunc.c:700
+#: ccdfunc.c:707
 msgid   "Can't get IOport state (unsupported?)"
 msgstr  "Не могу получить состояние порта I/O (не поддерживается?)"
 
-#: ccdfunc.c:759
+#: ccdfunc.c:766
 msgid   "Can't get current binning"
 msgstr  "Не могу получить текущее значение биннинга"
 
@@ -184,11 +189,11 @@ msgstr  "Не могу определить предельную позицию фокусера"
 msgid   "Can't get max wheel position"
 msgstr  "Не могу определить предельную позицию турели"
 
-#: client.c:526
+#: client.c:496
 msgid   "Can't get next image"
 msgstr  "Не могу получить очередное изображение"
 
-#: ccdfunc.c:878 ccdfunc.c:956
+#: ccdfunc.c:885 ccdfunc.c:963
 msgid   "Can't grab image"
 msgstr  "Не могу захватить изображение"
 
@@ -205,15 +210,15 @@ msgstr  "Не могу инициализировать мьютекс!"
 msgid   "Can't init mutex!"
 msgstr  "Не могу инициализировать мьютекс!"
 
-#: server.c:1385
+#: server.c:1367
 msgid   "Can't lock mutex"
 msgstr  "Не могу заблокировать мьютекс"
 
-#: client.c:340
+#: client.c:310
 msgid   "Can't lock shared memory"
 msgstr  "Не могу заблокировать разделяемую память"
 
-#: client.c:504
+#: client.c:474
 msgid   "Can't make exposition"
 msgstr  "Не могу выполнить экспозицию"
 
@@ -221,15 +226,15 @@ msgstr  "Не могу выполнить экспозицию"
 msgid   "Can't open OpenGL window, image preview will be inaccessible"
 msgstr  "Не могу открыть окно OpenGL, отображение будет недоступно"
 
-#: client.c:359
+#: client.c:329
 msgid   "Can't open image transport socket"
 msgstr  "Не могу открыть транспортный сокет"
 
-#: client.c:403 client.c:431
+#: client.c:373 client.c:401
 msgid   "Can't read image data"
 msgstr  "Не могу считать данные изображения"
 
-#: client.c:365
+#: client.c:335
 msgid   "Can't read image header over socket"
 msgstr  "Не могу считать заголовок изображения по сокету"
 
@@ -237,12 +242,12 @@ msgstr  "Не могу считать заголовок изображения по сокету"
 msgid   "Can't run in client and server modes simultaneously"
 msgstr  "Не могу одновременно запустить клиент и сервер"
 
-#: ccdfunc.c:689
+#: ccdfunc.c:696
 #, c-format
 msgid   "Can't run shutter command %s (unsupported?)"
 msgstr  "Не могу выполнить команду затвора %s (не поддерживается?)"
 
-#: client.c:464 client.c:565
+#: client.c:434 client.c:535
 msgid   "Can't run without command socket"
 msgstr  "Не могу работать без командного сокета"
 
@@ -251,16 +256,16 @@ msgstr  "Не могу работать без командного сокета"
 msgid   "Can't save file with prefix %s"
 msgstr  "Не могу сохранить файл с префиксом %s"
 
-#: ccdfunc.c:741
+#: ccdfunc.c:748
 #, c-format
 msgid   "Can't set %d flushes"
 msgstr  "Не могу установить %d сбросов"
 
-#: ccdfunc.c:705
+#: ccdfunc.c:712
 msgid   "Can't set IOport"
 msgstr  "Не могу поменять значения порта I/O"
 
-#: ccdfunc.c:679
+#: ccdfunc.c:686
 #, c-format
 msgid   "Can't set T to %g degC"
 msgstr  "Не могу установить температуру в %g градЦ"
@@ -282,35 +287,35 @@ msgstr  "Не могу установить номер активного колеса"
 msgid   "Can't set answer timeout to %g"
 msgstr  "Не могу установить таймаут ответа в %g"
 
-#: ccdfunc.c:725 server.c:370
+#: ccdfunc.c:732 server.c:370
 #, c-format
 msgid   "Can't set binning %dx%d"
 msgstr  "Не могу установить биннинг %dx%d"
 
-#: ccdfunc.c:752
+#: ccdfunc.c:759
 msgid   "Can't set bit depth"
 msgstr  "Не могу установить разрядность АЦП"
 
-#: ccdfunc.c:719
+#: ccdfunc.c:726
 #, c-format
 msgid   "Can't set brightness to %g"
 msgstr  "Не могу установить яркость в %g"
 
-#: ccdfunc.c:746
+#: ccdfunc.c:753
 #, c-format
 msgid   "Can't set exposure time to %f seconds"
 msgstr  "Не могу установить экспозицию в %f секунд"
 
-#: ccdfunc.c:638
+#: ccdfunc.c:645
 msgid   "Can't set fan speed"
 msgstr  "Не могу установить скорость вентиляторов"
 
-#: ccdfunc.c:713
+#: ccdfunc.c:720
 #, c-format
 msgid   "Can't set gain to %g"
 msgstr  "Не могу установить gain в %g"
 
-#: ccdfunc.c:737 server.c:372
+#: ccdfunc.c:744 server.c:372
 msgid   "Can't set given geometry"
 msgstr  "Не могу установить геометрию"
 
@@ -329,7 +334,7 @@ msgstr  "Не могу изменить позицию на %g"
 msgid   "Can't set position %g: out of limits [%g, %g]"
 msgstr  "Не могу установить позицию %g: вне пределов [%g, %g]"
 
-#: ccdfunc.c:754
+#: ccdfunc.c:761
 msgid   "Can't set readout speed"
 msgstr  "Не могу установить скорость считывания"
 
@@ -338,7 +343,7 @@ msgstr  "Не могу установить скорость считывания"
 msgid   "Can't set wheel position %d"
 msgstr  "Не могу установить положение колеса %d"
 
-#: ccdfunc.c:866 ccdfunc.c:944 server.c:232
+#: ccdfunc.c:873 ccdfunc.c:951 server.c:232
 msgid   "Can't start exposition"
 msgstr  "Не могу начать экспозицию"
 
@@ -350,41 +355,41 @@ msgstr  "Не могу разблокировать мьютекс сокета"
 msgid   "Can't use outfile name and prefix together"
 msgstr  "Не могу одновременно использовать имя файла и префикс"
 
-#: ccdfunc.c:863
+#: ccdfunc.c:870
 #, c-format
 msgid   "Capture frame %d"
 msgstr  "Захват кадра %d"
 
-#: server.c:1241
+#: server.c:1209
 msgid   "Client wants an image, but there's no data"
 msgstr  "Клиент ждет изображения, но данные отсутствуют"
 
-#: ccdfunc.c:619 ccdfunc.c:622
+#: ccdfunc.c:620 ccdfunc.c:623
 #, c-format
 msgid   "Command '%s'"
 msgstr  "Команда '%s'"
 
-#: ccdfunc.c:666
+#: ccdfunc.c:673
 #, c-format
 msgid   "Current binning: %d x %d"
 msgstr  "Текущий биннинг: %d x %d"
 
-#: ccdfunc.c:672
+#: ccdfunc.c:679
 #, fuzzy, c-format
 msgid   "Current brightness: %f"
 msgstr  "Текущая яркость: %g"
 
-#: ccdfunc.c:657
+#: ccdfunc.c:664
 #, c-format
 msgid   "Current format: %s"
 msgstr  "Текущий формат: %s"
 
-#: ccdfunc.c:674
+#: ccdfunc.c:681
 #, fuzzy, c-format
 msgid   "Current gain: %f"
 msgstr  "Текущий gain: %s"
 
-#: ccdfunc.c:669
+#: ccdfunc.c:676
 #, c-format
 msgid   "Current settings: %d bits per pixel"
 msgstr  "Текущие настройки: %d бит на пиксель"
@@ -405,16 +410,16 @@ msgstr  "Ошибка сохранения файла %s"
 
 #. start next capture
 #. last image -> should re-expose
-#: client.c:506 client.c:517 client.c:536
+#: client.c:476 client.c:487 client.c:506
 #, c-format
 msgid   "Exposing frame %d..."
 msgstr  "Экспонирую кадр %d..."
 
-#: client.c:483
+#: client.c:453
 msgid   "Exposing frame 1..."
 msgstr  "Экспонирую кадр 1..."
 
-#: ccdfunc.c:654
+#: ccdfunc.c:661
 #, c-format
 msgid   "Field of view: %s"
 msgstr  "Поле зрения: %s"
@@ -463,23 +468,23 @@ msgstr  "Обнаружен фокусер номер %d: %s\n"
 msgid   "Found wheel #%d: %s\n"
 msgstr  "Обнаружена турель номер %d: %s\n"
 
-#: client.c:524
+#: client.c:494
 msgid   "Frame ready, try to grab"
 msgstr  "Кадр готов, пытаюсь считать"
 
 #. for(int i = 0; i < NFRM; ++i) printf("last[%d]=%g\n", i, lastn[i]);
-#: ccdfunc.c:926
+#: ccdfunc.c:933
 #, c-format
 msgid   "Framerate=%.2f (%g seconds for exp); mean framerate=%.2f"
 msgstr  "%.2f кадров в секунду (%g секунд на экспозицию); средняя скорость "
         "%.2f"
 
-#: ccdfunc.c:651
+#: ccdfunc.c:658
 #, c-format
 msgid   "Full array: %s"
 msgstr  "Полный формат: %s"
 
-#: ccdfunc.c:662
+#: ccdfunc.c:669
 #, c-format
 msgid   "Geometry steps: offset - %dx%d, size - %dx%d"
 msgstr  "Шаг измерения геометрии: смещения - %dx%d, размера - %dx%d"
@@ -489,13 +494,9 @@ msgstr  "Шаг измерения геометрии: смещения - %dx%d, размера - %dx%d"
 msgid   "Get signal %d - exit"
 msgstr  "Полуен сигнал %d - выход"
 
-#: client.c:534
+#: client.c:504
 msgid   "Got already saved image, wait next"
 msgstr  "Получил уже сохраненное изображение, жду следующего"
-
-#: client.c:159
-msgid   "Got empty string"
-msgstr  "Получил пустую строку"
 
 #: imageview.c:544
 #, c-format
@@ -520,14 +521,14 @@ msgstr  "Изображение не сохранено: не указано ни имени файла, ни префикса"
 msgid   "Image stat:\n"
 msgstr  "Статистика по изображению: \n"
 
-#: client.c:611
+#: client.c:581
 #, c-format
 msgid   "Image wasn't received, state: %d, waiting: %g, lastNo: %d, curNo: %d "
         "(timeout: %g)"
 msgstr  "Изображение не было получено. Состояние: %d, ожидание: %g, последний "
         "номер: %d, текущий номер: %d (таймаут: %g)"
 
-#: server.c:1273
+#: server.c:1241
 msgid   "Limit of connections reached"
 msgstr  "Достигнут предел количества подключений"
 
@@ -546,17 +547,17 @@ msgstr  "Сделать скриншот"
 msgid   "Master killed with sig=%d"
 msgstr  "Хозяин убит с сигналом %d"
 
-#: ccdfunc.c:676
+#: ccdfunc.c:683
 #, fuzzy, c-format
 msgid   "Maximal gain: %f"
 msgstr  "Наибольший gain: %g"
 
-#: ccdfunc.c:660
+#: ccdfunc.c:667
 #, c-format
 msgid   "Maximal geometry (WxH): %dx%d"
 msgstr  "Наибольшая геометрия (WxH): %dx%d"
 
-#: ccdfunc.c:661
+#: ccdfunc.c:668
 #, c-format
 msgid   "Minimal offset: %dx%d"
 msgstr  "Минимальное смещение: %dx%d"
@@ -570,7 +571,7 @@ msgstr  "Пропущено %zd изображений"
 msgid   "N flushes before exposing (default: 1)"
 msgstr  "N засвечиваний перед экспозицией (по умолчанию: 1)"
 
-#: ccdfunc.c:1047
+#: ccdfunc.c:1054
 msgid   "Need exposition time!"
 msgstr  "Укажите время экспозиции!"
 
@@ -582,7 +583,7 @@ msgstr  "Не указано устройство камеры"
 msgid   "No cameras found"
 msgstr  "Камер не обнаружено"
 
-#: server.c:1174
+#: server.c:1141
 #, fuzzy
 msgid   "No devices found"
 msgstr  "Турелей не обнаружено"
@@ -599,11 +600,11 @@ msgstr  "Не определена функция, ответственная за смену изображений"
 msgid   "No wheels found"
 msgstr  "Турелей не обнаружено"
 
-#: ccdfunc.c:756
+#: ccdfunc.c:763
 msgid   "Only show statistics"
 msgstr  "Только отобразить статистику"
 
-#: ccdfunc.c:645
+#: ccdfunc.c:652
 #, c-format
 msgid   "Pixel size: %g x %g"
 msgstr  "Размер пикселя: %g x %g"
@@ -614,49 +615,49 @@ msgstr  "Размер пикселя: %g x %g"
 msgid   "Point camera device plugin to run viewer"
 msgstr  "особые команды плагина камеры"
 
-#: ccdfunc.c:874
+#: ccdfunc.c:881
 msgid   "Read grabbed image"
 msgstr  "Считывание изображения"
 
-#: ccdfunc.c:755
+#: ccdfunc.c:762
 #, c-format
 msgid   "Readout mode: %s"
 msgstr  "Режим считывания: %s"
 
-#: client.c:188
+#: client.c:158
 msgid   "Send custom plugin commands\n"
 msgstr  "Отправить особые команды плагина камеры\n"
 
 #. send message and wait any answer
 #. send message and wait answer starting with 'cmd'
 #. send command and wait for answer on it
-#: client.c:42 client.c:44 client.c:46 client.c:288
+#: client.c:42 client.c:44 client.c:46 client.c:258
 msgid   "Server disconnected"
 msgstr  "Сервер отключен"
 
-#: client.c:151
+#: client.c:115
 msgid   "Server disconnected?"
 msgstr  "Сервер отключен?"
 
-#: server.c:1138
+#: server.c:1105
 msgid   "Server run without image transport socket"
 msgstr  "Сервер запущен без транспортного сокета (только SHM)"
 
-#: client.c:559
+#: client.c:529
 msgid   "Server timeout"
 msgstr  "Таймаут сервера"
 
-#: ccdfunc.c:718
+#: ccdfunc.c:725
 #, c-format
 msgid   "Set brightness to %g"
 msgstr  "Установить яркость в %g"
 
-#: ccdfunc.c:639
+#: ccdfunc.c:646
 #, c-format
 msgid   "Set fan speed to %d"
 msgstr  "Не могу установить скорость вентиляторов в %d"
 
-#: ccdfunc.c:712
+#: ccdfunc.c:719
 #, c-format
 msgid   "Set gain to %g"
 msgstr  "Установить Gain в %g"
@@ -671,12 +672,12 @@ msgstr  "Устанавливаю номер транспортного порта в %d\n"
 msgid   "Set output prefix to %s"
 msgstr  "Устанавливаю выходной префикс в %s"
 
-#: ccdfunc.c:687
+#: ccdfunc.c:694
 #, c-format
 msgid   "Shutter command: %s\n"
 msgstr  "Команда затвора: %s\n"
 
-#: ccdfunc.c:953
+#: ccdfunc.c:960
 msgid   "Some error when capture"
 msgstr  "Ошибка при захвате"
 
@@ -684,21 +685,21 @@ msgstr  "Ошибка при захвате"
 msgid   "Something's wrong with camera"
 msgstr  "Что-то камере поплохело"
 
-#: client.c:439
+#: client.c:409
 msgid   "Still got old image"
 msgstr  "Все еще получаю старые изображения"
 
-#: ccdfunc.c:692
+#: ccdfunc.c:699
 #, c-format
 msgid   "Try to configure I/O port as %d"
 msgstr  "Попытка сконфигурировать порт I/O как %d"
 
-#: ccdfunc.c:703
+#: ccdfunc.c:710
 #, c-format
 msgid   "Try to write %d to I/O port"
 msgstr  "Попытка записи %d в порт I/O"
 
-#: client.c:485
+#: client.c:455
 msgid   "Wait for exposition end"
 msgstr  "Жду, пока не кончится экспозиция"
 
@@ -921,7 +922,7 @@ msgstr  "8-битный режим"
 msgid   "server's host name"
 msgstr  "имена наблюдателей"
 
-#: server.c:1130
+#: server.c:1097
 msgid   "server(): need at least command socket fd"
 msgstr  "server(): нужен как минимум дескриптор командного сокета"
 
@@ -957,17 +958,17 @@ msgstr  "отобразить эту справку"
 msgid   "start (!=0) or stop(==0) infinity capturing loop"
 msgstr  "начать (!=0) или закончить (==0) бесконечный цикл захвата изображений"
 
-#: ccdfunc.c:1034
+#: ccdfunc.c:1041
 #, fuzzy
 msgid   "start_socket(): can't open command INET socket"
 msgstr  "start_socket(): не могу открыть сокет"
 
-#: ccdfunc.c:1019 ccdfunc.c:1039
+#: ccdfunc.c:1026 ccdfunc.c:1046
 #, fuzzy
 msgid   "start_socket(): can't open command UNIX socket"
 msgstr  "start_socket(): не могу открыть сокет"
 
-#: ccdfunc.c:1025
+#: ccdfunc.c:1032
 #, fuzzy
 msgid   "start_socket(): can't open image INET socket"
 msgstr  "start_socket(): не могу открыть сокет"
@@ -990,6 +991,9 @@ msgstr  "плагин устройства турели (например, devdummy.so)"
 #~ msgid        "Can't read full header, got %zd records from %zd"
 #~ msgstr       "Не могу считать весь залогово, получил лишь %zd записей из "
 #~      "%zd"
+
+#~ msgid        "Got empty string"
+#~ msgstr       "Получил пустую строку"
 
 #~ msgid        "Options `port` and `path` can't be used together! Point "
 #~      "`port` for TCP socket or `path` for UNIX."

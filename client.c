@@ -44,6 +44,7 @@ static char *lastfilename = NULL;
 #define SENDMSGW(cmd, ...) do{DBG("SENDMSGW"); snprintf(sendbuf, BUFSIZ-1, cmd __VA_ARGS__); verbose(VERBOSE_SECONDARY, "\t> %s", sendbuf); if(!cc_sendstrmessage(sock, sendbuf)) ERRX(_("Server disconnected")); else getans(sock, cmd);}while(0)
 // send command and wait for answer on it
 #define SENDCMDW(cmd) do{DBG("SENDCMDW"); strncpy(sendbuf, cmd, BUFSIZ-1); verbose(VERBOSE_SECONDARY, "\t> %s", sendbuf); if(!cc_sendstrmessage(sock, sendbuf)) ERRX(_("Server disconnected")); else getans(sock, cmd);}while(0)
+
 static volatile atomic_int expstate = CAMERA_CAPTURE;
 static int xm0,ym0,xm1,ym1; // max format
 static int xc0,yc0,xc1,yc1; // current format
@@ -54,32 +55,8 @@ static int oldgrabno = 0;
 static cc_IMG *locima = NULL, *shmima = NULL; // ima - local storage, shmima - shm (if available)
 static volatile atomic_int current_image_number = -1; // for net-parser - last number of exposed image
 
-#if 0
-// read message from queue or file descriptor
-static char *readmsg(int fd){
-    static cc_strbuff *buf = NULL;
-    if(!buf) buf = cc_strbufnew(BUFSIZ, 256);
-    int test(){
-        size_t got = cc_getline(buf);
-        if(got > 255){
-            DBG("Client fd=%d gave buffer overflow", fd);
-            LOGMSG("SERVER client fd=%d buffer overflow", fd);
-        }else if(got){
-            return TRUE;
-        }
-        return FALSE;
-    }
-    if(test()) return buf->string;
-    if(1 == sl_canread(fd)){
-        if(cc_read2buf(fd, buf)){
-            if(test()) return buf->string;
-        }else ERRX("Server disconnected");
-    }
-    return NULL;
-}
-#endif
-
 #define CMP_ANS(cmd, ans)   strncmp(cmd, ans, sizeof(cmd)-1)
+
 // parser of CCD server messages; return parsing result
 static cc_hresult parseans(char *ans){
     if(!ans) return CC_RESULT_BADKEY;
@@ -129,54 +106,47 @@ static int getans(int sock, const char *msg){
     double tmout = answer_timeout + 5.; // make first timeout larger for slow networks
     // TODO: increase first timeout up to 15-30s (add key?)
     cc_hresult res = CC_RESULT_FAIL;
-    char buf[256];
+    char buf[512];
+    size_t msglen = msg ? strlen(msg) : 0;
+
     while(sl_dtime() - t0 < tmout){
-        int R = sl_canread(sock);
-        if(R < 0) break;
-        if(1 == R){
-            ssize_t got = read(sock, buf, 255);
-            if(got > 0){
-                DBG("Got %zd bytes (%s)", got, buf);
-                if(got != (ssize_t)sl_RB_write(RB, (uint8_t*)buf, got)){
-                    WARNX("Ringbuffer overflow??");
-                    sl_RB_clearbuf(RB);
-                    return FALSE;
-                }
-            }else if(got < 0){
-                DBG("ERR: got=%zd", got);
-                if(errno == EAGAIN){
-                    usleep(1000);
-                    continue;
-                }
-                WARNX(_("Server disconnected?"));
-                LOGWARN("Server disconnected?");
-                return FALSE;
-            }
+        int R = cc_read2rb(sock, RB);
+        if(R < 0){
+            WARNX(_("Server disconnected?"));
+            LOGWARN("Server disconnected?");
+            return FALSE;
         }
-        if(sl_RB_hasbyte(RB, '\n') < 0) continue;
-        DBG("Got newline in RB");
-        if(sl_RB_readline(RB, buf, 255) < 1){
-            WARNX(_("Got empty string"));
+        if(R == 0 && sl_RB_hasbyte(RB, '\n') < 0){
+            usleep(1000);
             continue;
         }
-        // got answer -> make timeout less
-        tmout = answer_timeout;
-        t0 = sl_dtime();
-        TIMESTAMP("Got from server: %s", buf);
-        verbose(VERBOSE_PRIMARY, "\t%s", buf);
-        DBG("1 msg-> %s, ans -> %s", msg, buf);
-        res = parseans(buf);
-        DBG("2 msg-> %s, ans -> %s; result: %d", msg, buf, res);
-        if(msg){
-            if(res != CC_RESULT_SILENCE || strncmp(buf, msg, strlen(msg))) continue;
-            else res = CC_RESULT_OK;
+        while(sl_RB_hasbyte(RB, '\n') >= 0){
+            ssize_t got = sl_RB_readline(RB, buf, sizeof(buf) - 1);
+            if(got <= 0) continue;
+            while(got > 0 && (buf[got - 1] == '\n' || buf[got - 1] == '\r')) buf[--got] = 0;
+            if(got == 0) continue;
+            tmout = answer_timeout;
+            t0 = sl_dtime();
+            TIMESTAMP("Got from server: %s", buf);
+            verbose(VERBOSE_PRIMARY, "\t%s", buf);
+            res = parseans(buf);
+            if(msg){
+                if(res == CC_RESULT_SILENCE && strncmp(buf, msg, msglen) == 0 &&
+                    (buf[msglen] == '=' || buf[msglen] == 0)){
+                    res = CC_RESULT_OK;
+                    goto done;
+                }
+                if(res != CC_RESULT_SILENCE && res != CC_RESULT_OK){
+                    goto done;
+                }
+            }else{
+                goto done;
+            }
         }
-        DBG("Got answer -> break");
-        break;
     }
+done:
     TIMESTAMP("GetAns(%s), result: %d", msg, res);
-    if(res == CC_RESULT_OK) return TRUE;
-    return FALSE;
+    return (res == CC_RESULT_OK) ? TRUE : FALSE;
 }
 
 /**
@@ -607,7 +577,7 @@ static void *grabnext(void _U_ *arg){
         SENDCMDW(CC_CMD_EXPSTATE);
         curst = atomic_load(&expstate);
         if(curst == CAMERA_ERROR) ERRX(_("Camera in error state"));
-        if(sl_dtime() - t0 >= timeout && cur != lastImNo){
+        if(sl_dtime() - t0 >= timeout && cur == lastImNo){
             WARNX(_("Image wasn't received, state: %d, waiting: %g, lastNo: %d, curNo: %d (timeout: %g)"), curst, sl_dtime() - t0, lastImNo, cur, timeout);
             continue;
         }

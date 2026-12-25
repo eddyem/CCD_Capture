@@ -136,8 +136,9 @@ static int setdevno(int n){
         char *e = strchr(f, '\n');
         size_t l = (e) ? (size_t)(e-f) : strlen(f);
         if(l >= BUFSIZ) l = BUFSIZ - 1;
-        snprintf(camname, l, "%s", f);
+        snprintf(camname, l+1, "%s", f);
     }
+    isopened = TRUE;
     ApnGlueGetMaxValues(expt, &camera.array.w, &camera.array.h, &osw, NULL, &maxbinh, &maxbinv, NULL, NULL);
     DBG("MAX format: W/H: %d/%d; osw=%d, binh/v=%d/%d", camera.array.w, camera.array.h, osw, maxbinh, maxbinv);
     double x, y;
@@ -147,7 +148,6 @@ static int setdevno(int n){
     camera.field.h = camera.array.h;
     camera.geometry = camera.array;
     DBG("Pixel size W/H: %g/%g; field w/h: %d/%d", x, y, camera.field.w, camera.field.h);
-    ;
     return TRUE;
 }
 

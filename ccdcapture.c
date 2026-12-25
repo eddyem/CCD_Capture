@@ -83,12 +83,13 @@ int cc_lock_shm(int isserver){
         return TRUE;
     }
     if(isserver){
-        double t0 = sl_dtime();
         LOGERR("cc_lock_shm(): still locked -> force unlock");
-        while(sem_trywait(sem) && sl_dtime() - t0 < 0.1) sem_post(sem); // force locking
-        if(sl_dtime() - t0 >= 0.1){
-            LOGERR("cc_lock_shm(): failed to unlock");
-        }else return TRUE;
+        int sval = 0;
+        if(sem_getvalue(sem, &sval) == 0 && sval <= 0){
+            sem_post(sem);
+        }
+        if(0 == sem_trywait(sem)) return TRUE;
+        LOGERR("cc_lock_shm(): failed to unlock");
     }else{
         DBG("Image semaphore is locked too long by other side");
     }
@@ -119,6 +120,7 @@ void cc_init_sem(int isserver){
     umask(0); // for read-write semaphore
     // create samaphore if no
     if(isserver){
+        sem_unlink(SEM_NAME); // remove stale semaphore if server crashed previously
         sem = sem_open(SEM_NAME, O_CREAT, 0666, 1);
     }else{
         sem = sem_open(SEM_NAME, 0);
@@ -133,6 +135,7 @@ void cc_remove_sem(){
     if(sem != SEM_FAILED){
         sem_post(sem); // try to unlock if it was locked
         sem_close(sem);
+        sem = SEM_FAILED;
     }
     DBG("semaphore closed\n");
     if(-1 == sem_unlink(SEM_NAME)){
@@ -205,36 +208,6 @@ int cc_open_socket(int isserver, char *node, char *port, int isnet){
             if(unlink(node)) WARN("unlink(%s)", node);
         }
         len += pathlen;
-#if 0
-        // check for anonymous socket
-        if(*node == '@'){
-            DBG("convert name");
-            pathlen = strlen(node + 1);
-            if(pathlen > UNIX_SOCK_PATH_MAX-1){
-                WARNX(_("Unix socket path '%s' too large: %d (max: %d)"),
-                      node+1, pathlen, UNIX_SOCK_PATH_MAX-1);
-                return -1;
-            }
-            apath[0] = 0;
-            memcpy(apath+1, node+1, pathlen);
-            len += 1 + pathlen; // +NUL-prefix
-        }else if(strncmp("\\0", node, 2) == 0){
-            DBG("convert name");
-            pathlen = strlen(node + 2);
-            if(pathlen > UNIX_SOCK_PATH_MAX-1){
-                WARNX(_("Unix socket path '%s' too large: %d (max: %d)"),
-                      node+1, pathlen, UNIX_SOCK_PATH_MAX-1);
-                return -1;
-            }
-            apath[0] = 0;
-            memcpy(apath+1, node+2, pathlen);
-            len += 1 + pathlen;
-        }else{
-            strncpy(apath, node, UNIX_SOCK_PATH_MAX);
-            len += strlen(node);
-        }
-        if(len > UNIX_SOCK_PATH_MAX) len = UNIX_SOCK_PATH_MAX;
-#endif
         unaddr.sun_family = AF_UNIX;
         hints.ai_addr = (struct sockaddr*) &unaddr;
         hints.ai_addrlen = len;
@@ -262,20 +235,12 @@ int cc_open_socket(int isserver, char *node, char *port, int isnet){
                 close(sock); sock = -1;
                 continue;
             }
-            //fcntl(sock, F_SETFL, O_NONBLOCK);
             if(bind(sock, p->ai_addr, p->ai_addrlen) == -1){
                 WARN("bind()");
                 LOGWARN("bind()");
                 close(sock); sock = -1;
                 continue;
             }
-            /*
-            int enable = 1;
-            if(ioctl(sock, FIONBIO, (void *)&enable) < 0){ // make socket nonblocking
-                WARN("ioctl()");
-                LOGWARN("Can't make socket nonblocking");
-            }
-            */
         }else{
             if(connect(sock, p->ai_addr, p->ai_addrlen) == -1){
                 WARN("connect()");
@@ -298,7 +263,7 @@ int cc_senddata(int fd, void *data, size_t l){
     while(total < l){
         ssize_t sent = send(fd, (char*)data + total, l - total, MSG_NOSIGNAL);
         if(sent <= 0){
-            if(errno == EAGAIN){
+            if(errno == EAGAIN || errno == EINTR){
                 usleep(1000);
                 continue;
             }
@@ -340,6 +305,10 @@ int cc_sendmessage(int fd, const char *msg, int l){
     while(total < l){
         ssize_t sent = send(fd, tmpbuf + total, l - total, MSG_NOSIGNAL);
         if(sent <= 0){
+            if(errno == EINTR || errno == EAGAIN){
+                usleep(1000);
+                continue;
+            }
             WARN("send()");
             LOGWARN("send()");
             break; // error
@@ -536,163 +505,39 @@ int cc_getNbytes(cc_IMG *image){
 }
 
 /**
- * @brief cc_strbufnew - allocate new buffer
- * @param bufsize - size of full socket buffer
- * @param stringsize - max length of string from buffer (excluding \0)
- * @return allocated buffer
- */
-cc_strbuff *cc_strbufnew(size_t bufsize, size_t stringsize){
-    if(bufsize < 8 || stringsize < 8){
-        WARNX(_("Need to allocate at least 8 bytes in buffers"));
-        return NULL;
-    }
-    DBG("Allocate new string buffer with size %zd and string size %zd", bufsize, stringsize);
-    cc_strbuff *b = MALLOC(cc_strbuff, 1);
-    b->bufsize = bufsize;
-    b->buf = MALLOC(char, bufsize);
-    b->string = MALLOC(char, stringsize + 1); // for terminated zero
-    b->strlen = stringsize;
-    pthread_mutex_init(&b->mutex, NULL);
-    return b;
-}
-void cc_strbufdel(cc_strbuff **buf){
-    FREE((*buf)->buf);
-    FREE((*buf)->string);
-    FREE(*buf);
-}
-
-cc_charbuff *cc_charbufnew(){
-    DBG("Allocate new char buffer with size %d", BUFSIZ);
-    cc_charbuff *b = MALLOC(cc_charbuff, 1);
-    b->bufsize = BUFSIZ;
-    b->buf = MALLOC(char, BUFSIZ);
-    pthread_mutex_init(&b->mutex, NULL);
-    return b;
-}
-// set buflen to 0
-void cc_charbufclr(cc_charbuff *buf){
-    if(!buf) return;
-    buf->buflen = 0;
-}
-// put `l` bytes of `s` to b->buf and add terminated zero
-void cc_charbufput(cc_charbuff *b, const char *s, size_t l){
-    if(!cc_charbuftest(b, l+1)) return;
-    //DBG("add %zd bytes to buff", l);
-    memcpy(b->buf + b->buflen, s, l);
-    b->buflen += l;
-    b->buf[b->buflen] = 0;
-}
-void cc_charbufaddline(cc_charbuff *b, const char *s){
-    if(!b || !s) return;
-    size_t l = strlen(s);
-    if(l < 1 || !cc_charbuftest(b, l+2)) return;
-    cc_charbufput(b, s, l);
-    if(s[l-1] != '\n'){ // add trailing '\n'
-        b->buf[b->buflen++] = '\n';
-        b->buf[b->buflen] = 0;
-    }
-}
-// realloc buffer if its free size less than maxsize
-int cc_charbuftest(cc_charbuff *b, size_t maxsize){
-    if(!b) return FALSE;
-    if(b->bufsize - b->buflen > maxsize + 1) return TRUE;
-    size_t newblks = (maxsize + BUFSIZ) / BUFSIZ;
-    size_t newsize = b->bufsize + BUFSIZ * newblks;
-    DBG("Realloc charbuf to %zd", newsize);
-    char *newbuf = realloc(b->buf, newsize);
-    if(!newbuf) return FALSE;
-    b->buf = newbuf;
-    b->bufsize = newsize;
-    return TRUE;
-}
-void cc_charbufdel(cc_charbuff **buf){
-    FREE((*buf)->buf);
-    FREE(*buf);
-}
-
-
-/**
- * @brief cc_read2buf - try to read next data portion from POLLED socket
+ * @brief cc_read2rb - try to read next data portion from POLLED socket
  * @param fd - socket fd to read from
- * @param buf - buffer to read
+ * @param rb - ring buffer to read
  * @return FALSE in case of buffer overflow or client disconnect, TRUE if got 0..n bytes of data
  */
-int cc_read2buf(int fd, cc_strbuff *buf){
-    int ret = FALSE;
-    if(!buf) return FALSE;
-    pthread_mutex_lock(&buf->mutex);
-    if(!buf->buf || buf->buflen >= buf->bufsize){
-        DBG("wrong buffer");
-        goto ret;
+int cc_read2rb(int fd, sl_ringbuffer_t *rb){
+    if(fd < 0 || !rb) return -1;
+    int r = sl_canread(fd);
+    if(r <= 0) return r; // 0 - timeout (no data), -1 - error
+    uint8_t tmp[1024];
+    size_t space = rb->length - 1 - sl_RB_datalen(rb);
+    if(space == 0){
+        WARNX(_("Ringbuffer full on fd=%d"), fd);
+        LOGERR("Ringbuffer full on fd=%d", fd);
+        return -1;
     }
-    size_t maxlen = buf->bufsize - buf->buflen;
+    size_t toread = (space < sizeof(tmp)) ? space : sizeof(tmp);
     ssize_t rd;
     do{
         errno = 0;
-        rd = read(fd, buf->buf + buf->buflen, maxlen);
-        DBG("read() got %zd", rd);
-        if(rd <= 0){
-            if(errno == EINTR){
-                DBG("errno=%d, '%s'", errno, strerror(errno));
-                continue;
-            }
-            WARN("read()");
-            goto ret; // EAGAIN or other error -> client disconnected
-        }else break;
+        rd = read(fd, tmp, toread);
+        if(rd < 0 && errno == EINTR) continue;
+        break;
     }while(1);
-    if(rd){
-        buf->buflen += rd;
-#ifdef EBUG
-        buf->buf[buf->buflen] = 0;
-#endif
-        DBG("got %zd bytes (%s)", rd, buf->buf);
+    if(rd <= 0){
+        if(rd < 0 && errno == EAGAIN) return 0;
+        return -1;
     }
-    ret = TRUE;
-ret:
-    pthread_mutex_unlock(&buf->mutex);
-    return ret;
+    size_t wr = sl_RB_write(rb, tmp, (size_t)rd);
+    if(wr != (size_t)rd) return -1;
+    return (int)rd;
 }
 
-/**
- * @brief cc_refreshbuf - same as cc_read2buf, but with polling
- * @param fd - socket fd
- * @param buf - buffer
- * @return TRUE if got data
- */
-int cc_refreshbuf(int fd, cc_strbuff *buf){
-    if(!sl_canread(fd)) return FALSE;
-    return cc_read2buf(fd, buf);
-}
-
-/**
- * @brief cc_getline - read '\n'-terminated string from `b` and substitute '\n' by 0
- * @param b - input charbuf
- * @param len - length of `str` (including terminating zero)
- * @return amount of bytes read (idx > b->strlen in case of string buffer overflow)
- */
-size_t cc_getline(cc_strbuff *b){
-    if(!b) return 0;
-    size_t idx = 0;
-    pthread_mutex_lock(&b->mutex);
-    if(!b->buf || !b->string) goto ret;
-    char *ptr = b->buf;
-    for(; idx < b->buflen; ++idx) if(*ptr++ == '\n') break;
-    if(idx == b->buflen || idx == 0){
-        idx = 0; // didn't fount '\n'
-        goto ret;
-    }
-    size_t minlen = (b->strlen > idx) ? idx : b->strlen; // prevent `str` overflow
-    memcpy(b->string, b->buf, minlen);
-    b->string[minlen] = 0;
-    if(++idx < b->buflen){ // move rest of data in buffer to beginning
-        memmove(b->buf, b->buf+idx, b->buflen-idx);
-        b->buflen -= idx;
-    }else b->buflen = 0;
-    DBG("got string `%s` (%zd bytes)", b->string, minlen);
-ret:
-    pthread_mutex_unlock(&b->mutex);
-    return idx;
-}
 
 
 /**
@@ -723,66 +568,60 @@ double cc_getAnsTmout(){return answer_timeout;}
 /**
  * @brief ask4cmd - send string `cmdwargs` like "par=val"
  * @param fd - fd of socket
- * @param buf - buffer to store data read from socket
+ * @param rb - ring buffer to store data read from socket
  * @param cmdwargs (i) - "par=val"
  * @return CC_RESULT_OK if got same string or other error
  */
-static cc_hresult ask4cmd(int fd, cc_strbuff *buf, const char *cmdwargs){
-    DBG("ask for command %s, fd=%d", cmdwargs, fd);
-    if(fd < 0) return CC_RESULT_BADVAL;
+static cc_hresult ask4cmd(int fd, sl_ringbuffer_t *rb, const char *cmdwargs){
+    if(fd < 0 || !rb) return CC_RESULT_BADVAL;
     char *keyptr = strdup(cmdwargs), *key = keyptr;
-    char *val = cc_get_keyval(&key); // pick out key from `cmdwargs`
+    char *val = cc_get_keyval(&key);
     if(strcmp(key, CC_CMD_PLUGINCMD) == 0){
-        DBG("Got 'plugincmd -> parse further");
+        DBG("Got %s -> parse further", key);
         key = val;
         cc_get_keyval(&key);
     }
-    int l = strlen(key);
-    DBG("Got key '%s' (%d bytes)", key, l);
+    size_t l = strlen(key);
     cc_hresult ret = CC_RESULT_FAIL;
+    char line[BUFSIZ];
+
     for(int i = 0; i < ntries; ++i){
-        DBG("Try %d time", i+1);
+        sl_RB_clearbuf(rb); // clear trash before next poll
         if(!cc_sendstrmessage(fd, cmdwargs)) continue;
         double t0 = sl_dtime();
         while(sl_dtime() - t0 < answer_timeout){
-            int r = sl_canread(fd);
-            if(r == 0){
-                usleep(1000);
-                continue;
-            } else if(r < 0){
-                LOGERR("Socket disconnected");
-                WARNX(_("Socket disconnected"));
+            int r = cc_read2rb(fd, rb);
+            if(r < 0){
                 ret = CC_RESULT_DISCONNECTED;
                 goto rtn;
             }
-            while(cc_refreshbuf(fd, buf));
-            usleep(100000);
-
-            size_t got = 0;
-            while((got = cc_getline(buf))){
+            if(r == 0 && sl_RB_hasbyte(rb, '\n') < 0){
+                usleep(1000);
+                continue;
+            }
+            while(sl_RB_hasbyte(rb, '\n') >= 0){
+                ssize_t got = sl_RB_readline(rb, line, sizeof(line) - 1);
+                if(got <= 0) continue;
+                // remove trailing '\r\n'
+                while(got > 0 && (line[got-1] == '\n' || line[got-1] == '\r')) line[--got] = 0;
                 t0 = sl_dtime();
-                DBG("got=%zd (%s); key=%s, l=%d", got, buf->string, key, l);
-                if(got >= BUFSIZ){
-                    DBG("Client fd=%d gave buffer overflow", fd);
-                    LOGMSG("SERVER client fd=%d buffer overflow", fd);
-                }else if(got){
-                    if(strncmp(buf->string, key, l) == 0){
-                        ret = CC_RESULT_OK;
+                if(strncmp(line, key, l) == 0 && (line[l] == '=' || line[l] == 0)){
+                    // save received string back in rb
+                    sl_RB_clearbuf(rb);
+                    sl_RB_writestr(rb, line);
+                    ret = CC_RESULT_OK;
+                    goto rtn;
+                }else{
+                    cc_hresult hres = cc_str2hresult(line);
+                    if(hres != CC_RESULT_NUM){
+                        ret = hres;
                         goto rtn;
-                    }else{ // answers like 'OK' etc
-                        cc_hresult r = cc_str2hresult(buf->string);
-                        if(r != CC_RESULT_NUM){ // some other data
-                            ret = r;
-                            goto rtn;
-                        }
                     }
                 }
-                cc_refreshbuf(fd, buf);
             }
         }
     }
 rtn:
-    DBG("returned with `%s`", cc_hresult2str(ret));
     FREE(keyptr);
     return ret;
 }
@@ -792,24 +631,26 @@ rtn:
 /**
  * @brief cc_setint - send integer value over socket
  * @param fd - socket fd
+ * @param rb - ringbuffer for data in
  * @param cmd - setter
  * @param val - new value
  * @return answer received
  */
-cc_hresult cc_setint(int fd, cc_strbuff *cbuf, const char *cmd, int val){
+cc_hresult cc_setint(int fd, sl_ringbuffer_t *rb, const char *cmd, int val){
     char buf[BBUFS+1];
     snprintf(buf, BBUFS, "%s=%d\n", cmd, val);
-    return ask4cmd(fd, cbuf, buf);
+    return ask4cmd(fd, rb, buf);
 }
 /**
  * @brief cc_getint - getter for integer value
  */
-cc_hresult cc_getint(int fd, cc_strbuff *cbuf, const char *cmd, int *val){
+cc_hresult cc_getint(int fd, sl_ringbuffer_t *rb, const char *cmd, int *val){
     char buf[BBUFS+1];
     snprintf(buf, BBUFS, "%s\n", cmd);
-    cc_hresult r = ask4cmd(fd, cbuf, buf);
+    cc_hresult r = ask4cmd(fd, rb, buf);
     if(r == CC_RESULT_OK){
-        char *p = cbuf->string;
+        if(sl_RB_readline(rb, buf, BBUFS) <= 0) return CC_RESULT_FAIL;
+        char *p = buf;
         char *sv = cc_get_keyval(&p);
         if(!sv) return CC_RESULT_FAIL;
         char *ep;
@@ -823,24 +664,26 @@ cc_hresult cc_getint(int fd, cc_strbuff *cbuf, const char *cmd, int *val){
 /**
  * @brief cc_setfloat - send float value over socket
  * @param fd - socket fd
+ * @param rb - ringbuffer for data in
  * @param cmd - setter
  * @param val - new value
  * @return answer received
  */
-cc_hresult cc_setfloat(int fd, cc_strbuff *cbuf, const char *cmd, float val){
+cc_hresult cc_setfloat(int fd, sl_ringbuffer_t *rb, const char *cmd, float val){
     char buf[BBUFS+1];
     snprintf(buf, BBUFS, "%s=%g\n", cmd, val);
-    return ask4cmd(fd, cbuf, buf);
+    return ask4cmd(fd, rb, buf);
 }
 /**
  * @brief cc_getfloat - getter for float value
  */
-cc_hresult cc_getfloat(int fd, cc_strbuff *cbuf, const char *cmd, float *val){
+cc_hresult cc_getfloat(int fd, sl_ringbuffer_t *rb, const char *cmd, float *val){
     char buf[BBUFS+1];
     snprintf(buf, BBUFS, "%s\n", cmd);
-    cc_hresult r = ask4cmd(fd, cbuf, buf);
+    cc_hresult r = ask4cmd(fd, rb, buf);
     if(r == CC_RESULT_OK){
-        char *p = cbuf->string;
+        if(sl_RB_readline(rb, buf, BBUFS) <= 0) return CC_RESULT_FAIL;
+        char *p = buf;
         char *sv = cc_get_keyval(&p);
         if(!sv) return CC_RESULT_FAIL;
         char *ep;
@@ -953,7 +796,7 @@ static int print_val(cc_partype_t t, void *val, char *buf, size_t bufl){
  * @param ans - buffer for output string
  * @return CC_RESULT_OK if all OK or error code
  */
-cc_hresult cc_plugin_customcmd(const char *str, cc_parhandler_t *handlers, cc_charbuff *ans){
+cc_hresult cc_plugin_customcmd(const char *str, cc_parhandler_t *handlers, sl_ringbuffer_t *ans){
     if(!str || !handlers) return CC_RESULT_FAIL;
     char key[256], *kptr = key;
     snprintf(key, 255, "%s", str);
@@ -1003,7 +846,7 @@ cc_hresult cc_plugin_customcmd(const char *str, cc_parhandler_t *handlers, cc_ch
                     ADDL("%s=", phptr->cmd);
                     PRINTVAL(ptr);
                 }
-                if(ans && L < sizeof(buf)-1) cc_charbufaddline(ans, buf);
+                if(ans && L < sizeof(buf)-1) sl_RB_writestr(ans, buf);
             }
             break;
         }
@@ -1011,7 +854,7 @@ cc_hresult cc_plugin_customcmd(const char *str, cc_parhandler_t *handlers, cc_ch
     }
     if(ans && result == CC_RESULT_BADKEY){ // cmd not found - display full help
         result = CC_RESULT_SILENCE;
-        cc_charbufaddline(ans, "Custom plugin commands:\n");
+        sl_RB_writestr(ans, "Custom plugin commands:\n");
         phptr = handlers;
         while(phptr->cmd){
             char *bptr = buf; int L = 511;
@@ -1047,11 +890,12 @@ cc_hresult cc_plugin_customcmd(const char *str, cc_parhandler_t *handlers, cc_ch
             }
             ADDL(" - ");
             ADDL("%s", phptr->helpstring);
-            cc_charbufaddline(ans, buf);
+            sl_RB_writestr(ans, buf);
             ++phptr;
         }
     }
 #undef ADDL
+#undef PRINTVAL
     return result;
 }
 

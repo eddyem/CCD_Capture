@@ -323,7 +323,7 @@ static void* processCAM(_U_ void *d){
                 atomic_store(&camflags, curflags);
                 if(camera->cancel) camera->cancel();
                 camstate = CAMERA_IDLE;
-                infty = 0; // also cancel infinity loop
+                atomic_store(&infty, 0); // also cancel infinity loop
                 unlock();
                 DBG("\t\tUNLocked");
                 continue;
@@ -515,9 +515,9 @@ static cc_hresult camfanhandler(int fd, _U_ const char *key, _U_ const char *val
         if(spd > FAN_HIGH) spd = FAN_HIGH;
         int r = camera->setfanspeed((cc_fan_speed)spd);
         if(!r) return CC_RESULT_FAIL;
-        camfanspd = spd;
+        atomic_store(&camfanspd, spd);
     }
-    snprintf(buf, 63, CC_CMD_CAMFANSPD "=%d", camfanspd);
+    snprintf(buf, 63, CC_CMD_CAMFANSPD "=%d", atomic_load(&camfanspd));
     if(!cc_sendstrmessage(fd, buf)) return CC_RESULT_DISCONNECTED;
     return CC_RESULT_SILENCE;
 }
@@ -546,9 +546,9 @@ static cc_hresult confiohandler(_U_ int fd, _U_ const char *key, _U_ const char 
         int io = atoi(val);
         int r = camera->confio(io);
         if(!r) return CC_RESULT_FAIL;
-        confio = io;
+        atomic_store(&confio, io);
     }
-    snprintf(buf, 63, CC_CMD_CONFIO "=%d", confio);
+    snprintf(buf, 63, CC_CMD_CONFIO "=%d", atomic_load(&confio));
     if(!cc_sendstrmessage(fd, buf)) return CC_RESULT_DISCONNECTED;
     return CC_RESULT_SILENCE;
 }
@@ -645,9 +645,9 @@ static cc_hresult nflusheshandler(_U_ int fd, _U_ const char *key, _U_ const cha
         if(!camera->setnflushes(n)){
             return CC_RESULT_FAIL;
         }
-        nflushes = n;
+        atomic_store(&nflushes, n);
     }
-    snprintf(buf, 63, CC_CMD_NFLUSHES "=%d", nflushes);
+    snprintf(buf, 63, CC_CMD_NFLUSHES "=%d", atomic_load(&nflushes));
     if(!cc_sendstrmessage(fd, buf)) return CC_RESULT_DISCONNECTED;
     return CC_RESULT_SILENCE;
 }
@@ -674,7 +674,7 @@ static cc_hresult expstatehandler(int fd, _U_ const char *key, const char *val){
         else return CC_RESULT_BADVAL;
         atomic_store(&camflags, curflags);
     }
-    snprintf(buf, 63, CC_CMD_EXPSTATE "=%d", camstate);
+    snprintf(buf, 63, CC_CMD_EXPSTATE "=%d", (int)camstate);
     if(!cc_sendstrmessage(fd, buf)) return CC_RESULT_DISCONNECTED;
     return CC_RESULT_SILENCE;
 }
@@ -743,31 +743,7 @@ static cc_hresult darkhandler(int fd, _U_ const char *key, const char *val){
     if(!cc_sendstrmessage(fd, buf)) return CC_RESULT_DISCONNECTED;
     return CC_RESULT_SILENCE;
 }
-#if 0
-static cc_hresult FITSparhandler(int fd, const char *key, const char *val){
-    char buf[256], **fitskey = NULL;
-    if(0 == strcmp(key, CC_CMD_AUTHOR)){
-        fitskey = &GP->author;
-    }else if(0 == strcmp(key, CC_CMD_INSTRUMENT)){
-        fitskey = &GP->instrument;
-    }else if(0 == strcmp(key, CC_CMD_OBSERVER)){
-        fitskey = &GP->observers;
-    }else if(0 == strcmp(key, CC_CMD_OBJECT)){
-        fitskey = &GP->objname;
-    }else if(0 == strcmp(key, CC_CMD_PROGRAM)){
-        fitskey = &GP->prog_id;
-    }else if(0 == strcmp(key, CC_CMD_OBJTYPE)){
-        fitskey = &GP->objtype;
-    }else return CC_RESULT_BADKEY;
-    if(val){
-        FREE(*fitskey);
-        *fitskey = strdup(val);
-    }
-    snprintf(buf, 255, "%s=%s", key, *fitskey);
-    if(!cc_sendstrmessage(fd, buf)) return CC_RESULT_DISCONNECTED;
-    return CC_RESULT_SILENCE;
-}
-#endif
+
 /*
 static cc_hresult handler(_U_ int fd, _U_ const char *key, _U_ const char *val){
     char buf[64];
@@ -959,31 +935,22 @@ static cc_hresult inftyhandler(int fd, _U_ const char *key, const char *val){
 // custom camera plugin command
 static cc_hresult pluginhandler(int fd, _U_ const char *key, const char *val){
     if(!camera->plugincmd) return CC_RESULT_BADKEY;
-    static cc_charbuff *ans = NULL;
-    if(!ans) ans = cc_charbufnew();
-    cc_buff_lock(ans);
-    cc_charbufclr(ans);
+    sl_ringbuffer_t *ans = sl_RB_new(BUFSIZ);
+    if(!ans) return CC_RESULT_FAIL;
     cc_hresult r = camera->plugincmd(val, ans);
-    cc_buff_unlock(ans);
-    if(ans->buflen && !cc_sendstrmessage(fd, ans->buf)) r = CC_RESULT_DISCONNECTED;
+    size_t len = sl_RB_datalen(ans);
+    if(len > 0){
+        char *out = MALLOC(char, len + 1);
+        if(out){
+            size_t rd = sl_RB_read(ans, (uint8_t*)out, len);
+            if(rd > 0 && !cc_sendmessage(fd, out, (int)rd)) r = CC_RESULT_DISCONNECTED;
+            else r = CC_RESULT_SILENCE;
+            FREE(out);
+        }else r = CC_RESULT_FAIL;
+    }
+    sl_RB_delete(&ans);
     return r;
 }
-
-#if 0
-// get headers
-static cc_hresult gethdrshandler(int fd, _U_ const char *key, _U_ const char *val){
-    if(!ima) return CC_RESULT_FAIL;
-    size_t nlines = ima->headerstrings;
-    if(nlines < 1) return CC_RESULT_FAIL;
-    char buf[FLEN_CARD+1];
-    for(size_t n = 0; n < nlines; ++n){
-        snprintf(buf, FLEN_CARD+1, "%s\n", ima->fitsheader[n]);
-        if(!cc_sendstrmessage(fd, buf))
-            return CC_RESULT_DISCONNECTED;
-    }
-    return CC_RESULT_SILENCE;
-}
-#endif
 
 // for setters: do nothing when camera not in idle state
 static int CAMbusy(){
@@ -1059,7 +1026,7 @@ static cc_handleritem items[] = {
 };
 
 #define CLBUFSZ     BUFSIZ
-#define STRBUFSZ    (255)
+#define STRBUFSZ    255
 
 // send image as raw data
 static void *sendimage(void *C){
@@ -1183,14 +1150,15 @@ void server(int unixsock, int sock, int imsock){
         }
     }
 
-    int nfd = 0, Nopened = 1; // only one listening socket @start: main command UNIX-socket
+    // only one listening socket @start: main command UNIX-socket
+    int nfd = 0, Nopened = 1;  // nfd is total amount of active descriptors; Nopened is amount of server's descriptors
 // amount of local connections
 #define NLOCCONN    3
     int locIDX = -1, cmdIDX = -1, imgIDX = -1;
     struct pollfd poll_set[CC_MAXCLIENTS + NLOCCONN]; // 3 - for command UNIN, INET and image INET sockets
-    cc_strbuff *buffers[CC_MAXCLIENTS];
+    sl_ringbuffer_t *buffers[CC_MAXCLIENTS]; // client buffers: their descriptors have index [X-Nopened]
     for(int i = 0; i < CC_MAXCLIENTS; ++i){
-        buffers[i] = cc_strbufnew(CLBUFSZ, STRBUFSZ);
+        buffers[i] = sl_RB_new(CLBUFSZ);
     }
     bzero(poll_set, sizeof(poll_set));
     // ZERO - command UNIX socket
@@ -1285,34 +1253,45 @@ void server(int unixsock, int sock, int imsock){
             if((poll_set[fdidx].revents & POLLIN) == 0) continue;
             int fd = poll_set[fdidx].fd;
             DBG("Got active fd=%d", fd);
-            cc_strbuff *curbuff = buffers[fdidx-Nopened];
+            sl_ringbuffer_t *curbuff = buffers[fdidx-Nopened];
             int disconnected = 0;
-            if(cc_read2buf(fd, curbuff)){
-                size_t got = cc_getline(curbuff);
-                if(got >= CLBUFSZ){
-                    DBG("Client fd=%d gave buffer overflow", fd);
-                    LOGMSG("SERVER client fd=%d buffer overflow", fd);
-                }else if(got){
-                    if(!parsestring(fd, items, curbuff->string)) disconnected = 1;
+            int rd = cc_read2rb(fd, curbuff);
+            if(rd < 0){
+                disconnected = 1;
+            }else{
+                char line[STRBUFSZ + 1];
+                while(sl_RB_hasbyte(curbuff, '\n') >= 0){
+                    ssize_t got = sl_RB_readline(curbuff, line, STRBUFSZ);
+                    if(got > 0){
+                        while(got > 0 && (line[got-1] == '\n' || line[got-1] == '\r')) line[--got] = 0;
+                        if(got > 0 && !parsestring(fd, items, line)){
+                            disconnected = 1;
+                            break;
+                        }
+                    }
                 }
-            }else disconnected = 1;
+            }
+
             if(disconnected){
                 DBG("Client fd=%d disconnected", fd);
                 LOGMSG("SERVER client fd=%d disconnected", fd);
-                curbuff->buflen = 0; // clear rest of data in buffer
+                sl_RB_clearbuf(curbuff); // clear rest of data in buffer
                 close(fd);
                 // move last FD to current position
-                if(fdidx !=  nfd - 1){
-                    poll_set[fdidx] = poll_set[nfd - 1];
-                    cc_strbuff *lastbuf = buffers[nfd - 1 - Nopened];
-                    curbuff->buflen = lastbuf->buflen;
-                    memcpy(curbuff->buf, lastbuf->buf, lastbuf->buflen);
+                int lastidx = nfd - 1;
+                if(fdidx != lastidx){
+                    // move last to current
+                    poll_set[fdidx] = poll_set[lastidx];
+                    // swap last buffer and `curbuff`
+                    buffers[fdidx - Nopened] = buffers[lastidx - Nopened];
+                    buffers[lastidx - Nopened] = curbuff;
+                    --fdidx; // don't miss last client
                 }
                 --nfd;
             }
         }
         // check `infty`
-        if(camstate != CAMERA_CAPTURE && infty){ // start new exposition
+        if(camstate != CAMERA_CAPTURE && atomic_load(&infty)){ // start new exposition
             // mark to start new capture in infinity loop when at least one client connected
             if(nfd > Nopened){
                 int curflags = atomic_load(&camflags);
@@ -1324,6 +1303,9 @@ void server(int unixsock, int sock, int imsock){
         }
     }
     WARNX("SERVER STOPPED!");
+    for(int i = Nopened; i < nfd; ++i) close(poll_set[i].fd);
+    if(camthread) pthread_join(camthread, NULL);
+    for(int i = 0; i < CC_MAXCLIENTS; ++i) sl_RB_delete(&buffers[i]);
     camstop();
     focclose();
     closewheel();

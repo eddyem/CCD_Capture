@@ -270,7 +270,8 @@ static void EventCallback(unsigned nEvent, void _U_ *pCallbackCtx){
         camera.geometry.w = info.v3.width * toupcam.curbin;
         if(toupcam.imseqno - toupcam.lastcapno > 5){
             WARNX("5 uncaptured images -> cancel");
-            camera.cancel();
+            Toupcam_Trigger(toupcam.hcam, 0);
+            toupcam.state = IM_SLEEP;
             toupcam.imseqno = toupcam.lastcapno;
         }
     }
@@ -648,7 +649,7 @@ static int camfan(cc_fan_speed spd){
     return TRUE;
 }
 
-static cc_hresult setopt(const char *str, cc_charbuff *ans){
+static cc_hresult setopt(const char *str, sl_ringbuffer_t *ans){
     if(!str || !toupcam.hcam) return CC_RESULT_FAIL;
     char key[256], *kptr = key;
     snprintf(key, 255, "%s", str);
@@ -659,8 +660,8 @@ static cc_hresult setopt(const char *str, cc_charbuff *ans){
     int result = -1, par;
     int o;
     if(!sl_str2i(&o, kptr)){
-        cc_charbufput(ans, "Wrong integer: ", 15);
-        cc_charbufaddline(ans, kptr);
+        sl_RB_write(ans, (const uint8_t*) "Wrong integer: ", 15);
+        sl_RB_writestr(ans, kptr);
     }
     DBG("optD: %u", o);
     if(val){ // setter
@@ -670,22 +671,22 @@ static cc_hresult setopt(const char *str, cc_charbuff *ans){
         result = Toupcam_get_Option(toupcam.hcam, (unsigned) o, &par);
         if(result >= 0){
             snprintf(key, 255, "Option %d have value %d", o, par);
-            cc_charbufaddline(ans, key);
+            sl_RB_writestr(ans, key);
         }
     }
     if(result < 0 ) return CC_RESULT_FAIL;
     return CC_RESULT_OK;
 }
 
-static cc_hresult getpf(const char *str, cc_charbuff *ans){
+static cc_hresult getpf(const char *str, sl_ringbuffer_t *ans){
     if(!str || !toupcam.hcam) return CC_RESULT_FAIL;
     int N;
     if(Toupcam_get_PixelFormatSupport(toupcam.hcam, -1, &N) < 0) return CC_RESULT_FAIL;
-    cc_charbufaddline(ans, "Supported formats:");
+    sl_RB_writestr(ans, "Supported formats:");
     for(int f = 0; f < N; ++f){
         int pf;
         if(Toupcam_get_PixelFormatSupport(toupcam.hcam, f, &pf) < 0) continue;
-        cc_charbufaddline(ans, Toupcam_get_PixelFormatName(pf));
+        sl_RB_writestr(ans, Toupcam_get_PixelFormatName(pf));
     }
     return CC_RESULT_SILENCE;
 }
@@ -703,7 +704,7 @@ static cc_parhandler_t handlers[] = {
  * @param buf
  * @return
  */
-static cc_hresult plugincmd(const char _U_ *str, cc_charbuff _U_ *buf){
+static cc_hresult plugincmd(const char _U_ *str, sl_ringbuffer_t _U_ *buf){
     return cc_plugin_customcmd(str, handlers, buf);
 }
 
