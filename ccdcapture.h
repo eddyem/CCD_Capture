@@ -342,6 +342,8 @@ int cc_sendmessage(int fd, const char *msg, int l);
 int cc_sendstrmessage(int fd, const char *msg);
 char *cc_get_keyval(char **keyval);
 cc_IMG *cc_getshm(key_t key, size_t imsize);
+
+cc_hresult cc_sendcommand(int fd, sl_ringbuffer_t *rb, const char *cmdwargs);
 cc_hresult cc_setint(int fd, sl_ringbuffer_t *cbuf, const char *cmd, int val);
 cc_hresult cc_getint(int fd, sl_ringbuffer_t *cbuf, const char *cmd, int *val);
 cc_hresult cc_setfloat(int fd, sl_ringbuffer_t *cbuf, const char *cmd, float val);

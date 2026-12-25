@@ -508,7 +508,7 @@ int cc_getNbytes(cc_IMG *image){
  * @brief cc_read2rb - try to read next data portion from POLLED socket
  * @param fd - socket fd to read from
  * @param rb - ring buffer to read
- * @return FALSE in case of buffer overflow or client disconnect, TRUE if got 0..n bytes of data
+ * @return -1 in case of error, or amount of bytes read
  */
 int cc_read2rb(int fd, sl_ringbuffer_t *rb){
     if(fd < 0 || !rb) return -1;
@@ -566,13 +566,13 @@ double cc_getAnsTmout(){return answer_timeout;}
 
 
 /**
- * @brief ask4cmd - send string `cmdwargs` like "par=val"
+ * @brief cc_sendcommand - send string `cmdwargs` like "par=val"
  * @param fd - fd of socket
  * @param rb - ring buffer to store data read from socket
  * @param cmdwargs (i) - "par=val"
  * @return CC_RESULT_OK if got same string or other error
  */
-static cc_hresult ask4cmd(int fd, sl_ringbuffer_t *rb, const char *cmdwargs){
+cc_hresult cc_sendcommand(int fd, sl_ringbuffer_t *rb, const char *cmdwargs){
     if(fd < 0 || !rb) return CC_RESULT_BADVAL;
     char *keyptr = strdup(cmdwargs), *key = keyptr;
     char *val = cc_get_keyval(&key);
@@ -606,7 +606,7 @@ static cc_hresult ask4cmd(int fd, sl_ringbuffer_t *rb, const char *cmdwargs){
                 while(got > 0 && (line[got-1] == '\n' || line[got-1] == '\r')) line[--got] = 0;
                 t0 = sl_dtime();
                 if(strncmp(line, key, l) == 0 && (line[l] == '=' || line[l] == 0)){
-                    // save received string back in rb
+                    // save received string back into rb
                     sl_RB_clearbuf(rb);
                     sl_RB_writestr(rb, line);
                     ret = CC_RESULT_OK;
@@ -639,7 +639,7 @@ rtn:
 cc_hresult cc_setint(int fd, sl_ringbuffer_t *rb, const char *cmd, int val){
     char buf[BBUFS+1];
     snprintf(buf, BBUFS, "%s=%d\n", cmd, val);
-    return ask4cmd(fd, rb, buf);
+    return cc_sendcommand(fd, rb, buf);
 }
 /**
  * @brief cc_getint - getter for integer value
@@ -647,7 +647,7 @@ cc_hresult cc_setint(int fd, sl_ringbuffer_t *rb, const char *cmd, int val){
 cc_hresult cc_getint(int fd, sl_ringbuffer_t *rb, const char *cmd, int *val){
     char buf[BBUFS+1];
     snprintf(buf, BBUFS, "%s\n", cmd);
-    cc_hresult r = ask4cmd(fd, rb, buf);
+    cc_hresult r = cc_sendcommand(fd, rb, buf);
     if(r == CC_RESULT_OK){
         if(sl_RB_readline(rb, buf, BBUFS) <= 0) return CC_RESULT_FAIL;
         char *p = buf;
@@ -672,7 +672,7 @@ cc_hresult cc_getint(int fd, sl_ringbuffer_t *rb, const char *cmd, int *val){
 cc_hresult cc_setfloat(int fd, sl_ringbuffer_t *rb, const char *cmd, float val){
     char buf[BBUFS+1];
     snprintf(buf, BBUFS, "%s=%g\n", cmd, val);
-    return ask4cmd(fd, rb, buf);
+    return cc_sendcommand(fd, rb, buf);
 }
 /**
  * @brief cc_getfloat - getter for float value
@@ -680,7 +680,7 @@ cc_hresult cc_setfloat(int fd, sl_ringbuffer_t *rb, const char *cmd, float val){
 cc_hresult cc_getfloat(int fd, sl_ringbuffer_t *rb, const char *cmd, float *val){
     char buf[BBUFS+1];
     snprintf(buf, BBUFS, "%s\n", cmd);
-    cc_hresult r = ask4cmd(fd, rb, buf);
+    cc_hresult r = cc_sendcommand(fd, rb, buf);
     if(r == CC_RESULT_OK){
         if(sl_RB_readline(rb, buf, BBUFS) <= 0) return CC_RESULT_FAIL;
         char *p = buf;
